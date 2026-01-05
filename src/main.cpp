@@ -1,5 +1,8 @@
 #include <Arduino.h>
 #include <LovyanGFX.hpp>
+#include <FS.h>
+#include <SD.h>
+#include <SPI.h>
 #include "FT6336U.h"
 
 // Pin definitions (from README)
@@ -15,6 +18,8 @@
 #define TOUCH_SCL 7
 #define TOUCH_RST 16
 #define TOUCH_INT 17
+
+#define SD_CS 14
 
 // Configure LovyanGFX for ST7796
 class LGFX : public lgfx::LGFX_Device
@@ -69,6 +74,107 @@ public:
 LGFX tft;
 FT6336U touch(TOUCH_SDA, TOUCH_SCL, TOUCH_RST, TOUCH_INT, true);  // true = landscape mode
 
+bool testSDCard() {
+    Serial.println("\n=== SD Card Test ===");
+
+    // Initialize SD CS pin (must be HIGH when not selected)
+    pinMode(SD_CS, OUTPUT);
+    digitalWrite(SD_CS, HIGH);
+    delay(10);
+
+    // Try different SPI frequencies
+    uint32_t frequencies[] = {4000000, 8000000, 10000000, 16000000, 20000000, 25000000};
+    int numFreqs = sizeof(frequencies) / sizeof(frequencies[0]);
+
+    bool initSuccess = false;
+    uint32_t workingFreq = 0;
+
+    for (int i = 0; i < numFreqs; i++) {
+        Serial.printf("\nTrying SD card at %d Hz on CS pin %d...\n", frequencies[i], SD_CS);
+
+        // Configure SPI with specific frequency
+        SPI.begin(TFT_SCK, TFT_MISO, TFT_MOSI);
+
+        if (SD.begin(SD_CS, SPI, frequencies[i])) {
+            Serial.printf("SUCCESS: SD card initialized at %d Hz\n", frequencies[i]);
+            initSuccess = true;
+            workingFreq = frequencies[i];
+            break;
+        } else {
+            Serial.printf("FAILED at %d Hz\n", frequencies[i]);
+            SD.end();
+        }
+    }
+
+    if (!initSuccess) {
+        Serial.println("\nERROR: SD card initialization failed at all frequencies!");
+        return false;
+    }
+
+    Serial.printf("\nSD card working at %d Hz\n", workingFreq);
+
+    // Get card info
+    uint8_t cardType = SD.cardType();
+    if (cardType == CARD_NONE) {
+        Serial.println("ERROR: No SD card attached");
+        return false;
+    }
+
+    Serial.print("SD Card Type: ");
+    if (cardType == CARD_MMC) {
+        Serial.println("MMC");
+    } else if (cardType == CARD_SD) {
+        Serial.println("SDSC");
+    } else if (cardType == CARD_SDHC) {
+        Serial.println("SDHC");
+    } else {
+        Serial.println("UNKNOWN");
+    }
+
+    uint64_t cardSize = SD.cardSize() / (1024 * 1024);
+    Serial.printf("SD Card Size: %lluMB\n", cardSize);
+
+    // Write test
+    const char* testFile = "/test.txt";
+    const char* testContent = "Hello World from ESP32-S3!";
+
+    Serial.printf("Writing to %s...\n", testFile);
+    File file = SD.open(testFile, FILE_WRITE);
+    if (!file) {
+        Serial.println("ERROR: Failed to open file for writing");
+        return false;
+    }
+
+    size_t bytesWritten = file.println(testContent);
+    file.close();
+    Serial.printf("Wrote %d bytes\n", bytesWritten);
+
+    // Read test
+    Serial.printf("Reading from %s...\n", testFile);
+    file = SD.open(testFile, FILE_READ);
+    if (!file) {
+        Serial.println("ERROR: Failed to open file for reading");
+        return false;
+    }
+
+    String readContent = file.readString();
+    file.close();
+    readContent.trim();
+
+    Serial.printf("Read: '%s'\n", readContent.c_str());
+
+    // Verify
+    if (readContent == testContent) {
+        Serial.println("SUCCESS: Write/Read test passed!");
+        return true;
+    } else {
+        Serial.println("ERROR: Content mismatch!");
+        Serial.printf("Expected: '%s'\n", testContent);
+        Serial.printf("Got: '%s'\n", readContent.c_str());
+        return false;
+    }
+}
+
 void setup() {
     Serial.begin(115200);
     delay(1000);
@@ -100,6 +206,9 @@ void setup() {
         Serial.println("ERROR: Touch controller initialization failed!");
     }
 
+    // Test SD card
+    bool sdSuccess = testSDCard();
+
     // Draw Hello World screen
     tft.fillScreen(TFT_NAVY);
 
@@ -122,6 +231,17 @@ void setup() {
     tft.setCursor(50, tft.height()/2 + 40);
     tft.println("Touch the screen to test");
 
+    // Draw SD card status
+    tft.setTextSize(2);
+    tft.setCursor(20, tft.height()/2 + 80);
+    if (sdSuccess) {
+        tft.setTextColor(TFT_GREEN);
+        tft.println("SD Card: OK");
+    } else {
+        tft.setTextColor(TFT_RED);
+        tft.println("SD Card: FAILED");
+    }
+
     // Draw status area
     tft.fillRect(0, tft.height() - 60, tft.width(), 60, TFT_DARKGREY);
     tft.setTextColor(TFT_WHITE);
@@ -135,6 +255,14 @@ void setup() {
 void loop() {
     static unsigned long lastTouchTime = 0;
     static bool wasTouched = false;
+    static bool sdCardStatus = false;
+    static bool firstLoop = true;
+
+    // Store SD status on first loop
+    if (firstLoop) {
+        sdCardStatus = SD.cardType() != CARD_NONE;
+        firstLoop = false;
+    }
 
     FT6336U::TouchPoint tp = touch.read();
 
@@ -177,6 +305,17 @@ void loop() {
             tft.setTextSize(2);
             tft.setCursor(50, tft.height()/2 + 40);
             tft.println("Touch the screen to test");
+
+            // Redraw SD card status
+            tft.setTextSize(2);
+            tft.setCursor(20, tft.height()/2 + 80);
+            if (sdCardStatus) {
+                tft.setTextColor(TFT_GREEN);
+                tft.println("SD Card: OK");
+            } else {
+                tft.setTextColor(TFT_RED);
+                tft.println("SD Card: FAILED");
+            }
 
             // Reset status
             tft.fillRect(0, tft.height() - 60, tft.width(), 60, TFT_DARKGREY);

@@ -1,0 +1,30 @@
+trains:
+  # Train Slot 1
+  - address: "AA:BB:CC:DD:EE:FF"
+    name: "Express Loco"
+    button1:
+      label: "Horn"
+      command: "H"
+    button2:
+      label: "Bell"
+      command: "B"
+
+  # Train Slot 2 - Not Assigned
+  - address: ""
+    name: "Not Assigned"
+    button1:
+      label: "Horn"
+      command: "H"
+    button2:
+      label: "Aux"
+      command: "A"
+
+  # Train Slot 3
+  - address: "11:22:33:44:55:66"
+    name: "Freight Train"
+    button1:
+      label: "Whistle"
+      command: "W"
+    button2:
+      label: "Aux"
+      command: "A"

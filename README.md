@@ -356,15 +356,17 @@ All control inputs are located on the RIGHT side of the ESP32-S3 for convenient 
 |------------------|------|-------|------------------------|
 | Train 1 Button 1 | 39   | RIGHT | Programmable (Horn)    |
 | Train 1 Button 2 | 38   | RIGHT | Programmable (Bell)    |
-| Train 2 Button 1 | 37   | RIGHT | Programmable (Whistle) |
-| Train 2 Button 2 | 36   | RIGHT | Programmable (Aux)     |
-| Train 3 Button 1 | 35   | RIGHT | Programmable (Whistle) |
+| Train 2 Button 1 | 45   | RIGHT | Programmable (Whistle) |
+| Train 2 Button 2 | 19   | RIGHT | Programmable (Aux)     |
+| Train 3 Button 1 | 0    | RIGHT | Programmable (Whistle) |
 | Train 3 Button 2 | 21   | RIGHT | Programmable (Aux)     |
+
+**Note:** GPIOs 35, 36, and 37 are used for PSRAM and cannot be used for buttons.
 
 #### Emergency Stop (Digital Input - Toggle Switch with Internal Pull-down)
 
-| Control | GPIO | Side  | Logic                                               |
-|---------|------|-------|-----------------------------------------------------|
+| Control | GPIO | Side  | Logic                                              |
+|---------|------|-------|----------------------------------------------------|
 | E-STOP  | 47   | RIGHT | HIGH=Normal operation, LOW/Floating=EMERGENCY STOP |
 
 **E-STOP Fail-Safe Behavior**: The E-STOP pin uses an internal pull-down resistor. In normal operation, the E-STOP
@@ -374,25 +376,25 @@ operation: any fault condition results in an emergency stop.
 
 ### ESP32-S3 Pin Layout
 
-| CONNECTIONS | ESP LEFT | ESP RIGHT | CONNECTIONS        |
-|-------------|----------|-----------|--------------------|
-|             | 3.3V     | TX        |                    |
-|             | EN       | RX        |                    |
-|             | 4        | 1         | Train1_Speed (ADC) |
-|             | 5        | 2         | Train2_Speed (ADC) |
-| CTP_SDA     | 6        | 42        | Train1_Direction   |
-| CTP_SCL     | 7        | 41        | Train2_Direction   |
-| LCD_RST     | 8        | 40        | Train3_Direction   |
-| LCD_RS/DC   | 9        | 39        | Train1_Button1     |
-| LCD_CS      | 10       | 38        | Train1_Button2     |
-| SPI_MOSI    | 11       | 37        | Train2_Button1     |
-| SPI_SCK     | 12       | 36        | Train2_Button2     |
-| SPI_MISO    | 13       | 35        | Train3_Button1     |
-| SD_CS       | 14       | 0         |                    |
-| LED_BL      | 15       | 45        |                    |
-| CTP_RST     | 16       | 48        |                    |
-| CTP_INT     | 17       | 47        | E-STOP (pull-down) |
-|             | 18       | 21        | Train3_Button2     |
-|             | 3        | 20        | Train3_Speed (ADC) |
-|             | 46       | 19        |                    |
-| LCD_VCC     | 5V       | GND       | LCD_GND            |
+| CONNECTIONS    | ESP LEFT | ESP RIGHT | CONNECTIONS        |
+|----------------|----------|-----------|--------------------|
+|                | 3.3V     | TX        |                    |
+|                | EN       | RX        |                    |
+|                | 4        | 1         | Train1_Speed (ADC) |
+|                | 5        | 2         | Train2_Speed (ADC) |
+| CTP_SDA        | 6        | 42        | Train1_Direction   |
+| CTP_SCL        | 7        | 41        | Train2_Direction   |
+| LCD_RST        | 8        | 40        | Train3_Direction   |
+| LCD_RS/DC      | 9        | 39        | Train1_Button1     |
+| LCD_CS         | 10       | 38        | Train1_Button2     |
+| SPI_MOSI       | 11       | 37        | PSRAM (reserved)   |
+| SPI_SCK        | 12       | 36        | PSRAM (reserved)   |
+| SPI_MISO       | 13       | 35        | PSRAM (reserved)   |
+| SD_CS          | 14       | 0         | Train3_Button1     |
+| LED_BL         | 15       | 45        | Train2_Button1     |
+| CTP_RST        | 16       | 48        |                    |
+| CTP_INT        | 17       | 47        | E-STOP (pull-down) |
+|                | 18       | 21        | Train3_Button2     |
+|                | 3        | 20        | Train3_Speed (ADC) |
+|                | 46       | 19        | Train2_Button2     |
+| LCD_VCC        | 5V       | GND       | LCD_GND            |

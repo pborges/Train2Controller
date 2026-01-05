@@ -10,35 +10,13 @@ TrainConfig g_trainConfigs[MAX_TRAINS];
 TrainState g_trainStates[MAX_TRAINS];
 bool g_eStopActive = false;
 
-// Demo data for Phase 1 testing
-void setupDemoData() {
-    // Train 1: Express Loco (demo values)
-    g_trainStates[0].speed = 200;
-    g_trainStates[0].direction = 'F';
-    g_trainStates[0].button1Active = false;
-    g_trainStates[0].button2Active = false;
-    g_trainStates[0].connected = false;
-
-    // Train 2: Not assigned
-    g_trainStates[1].speed = 0;
-    g_trainStates[1].direction = 'F';
-    g_trainStates[1].button1Active = false;
-    g_trainStates[1].button2Active = false;
-    g_trainStates[1].connected = false;
-
-    // Train 3: Freight Train (demo values)
-    g_trainStates[2].speed = 150;
-    g_trainStates[2].direction = 'R';
-    g_trainStates[2].button1Active = false;
-    g_trainStates[2].button2Active = false;
-    g_trainStates[2].connected = false;
-}
+// Demo data removed - now using hardware inputs
 
 void setup() {
     Serial.begin(115200);
     delay(1000);
     Serial.println("\n\n=== Train2 Controller v" VERSION " ===");
-    Serial.println("Phase 1: UI Framework & Configuration");
+    Serial.println("Phase 1 Extended: Hardware Inputs & UI");
     Serial.println("Initializing...\n");
 
     // Initialize display
@@ -57,11 +35,14 @@ void setup() {
     }
 
     // Initialize hardware inputs (E-STOP)
+    Serial.println("About to initialize hardware inputs...");
     if (!HardwareInputs::begin()) {
         Serial.println("WARNING: Hardware inputs failed to initialize");
     }
+    Serial.println("Hardware inputs initialization complete!");
 
     // Initialize SD card and configuration
+    Serial.println("About to initialize SD card...");
     if (Config::begin()) {
         Serial.println("SD card initialized successfully");
 
@@ -80,23 +61,41 @@ void setup() {
         g_trainConfigs[2].assigned = false;
     }
 
-    // Setup demo data for Phase 1
-    setupDemoData();
+    // Initialize demo data for unassigned trains only
+    // Assigned trains will get their values from hardware inputs
+    Serial.println("Initializing train state data...");
+    for (int i = 0; i < MAX_TRAINS; i++) {
+        if (!g_trainConfigs[i].assigned) {
+            g_trainStates[i].speed = 0;
+            g_trainStates[i].direction = 'F';
+            g_trainStates[i].button1Active = false;
+            g_trainStates[i].button2Active = false;
+            g_trainStates[i].connected = false;
+        }
+    }
+    Serial.println("Train state data initialized!");
 
     // Show main UI
+    Serial.println("About to show main UI...");
     Display::showMainUI();
+    Serial.println("Main UI displayed!");
 
     Serial.println("\n=== Setup Complete ===");
-    Serial.println("System ready. Touch screen to interact.");
+    Serial.println("Hardware controls active:");
+    Serial.println("  - Speed potentiometers (GPIO 1, 2, 20)");
+    Serial.println("  - Direction toggles (GPIO 42, 41, 40)");
+    Serial.println("  - Effect buttons (GPIO 39, 38, 37, 36, 35, 21)");
+    Serial.println("  - E-STOP (GPIO 47)");
+    Serial.println("Touch screen for configuration.");
 }
 
 void loop() {
-    // Update hardware inputs (E-STOP)
+    // Update all hardware inputs (potentiometers, toggles, buttons, E-STOP)
     HardwareInputs::update();
 
     // Update touch handler
     TouchHandler::update();
 
-    // Minimal delay for responsive touch
+    // Minimal delay for responsive input
     delay(1);
 }

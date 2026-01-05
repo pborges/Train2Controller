@@ -6,6 +6,29 @@
 // E-STOP pin
 #define ESTOP_PIN 47
 
+// Speed potentiometer pins (ADC)
+#define TRAIN1_SPEED_PIN 1   // ADC1_CH0
+#define TRAIN2_SPEED_PIN 2   // ADC1_CH1
+#define TRAIN3_SPEED_PIN 20  // ADC2_CH9
+
+// Direction toggle pins (digital inputs with pull-ups)
+#define TRAIN1_DIR_PIN 42
+#define TRAIN2_DIR_PIN 41
+#define TRAIN3_DIR_PIN 40
+
+// Effect button pins (digital inputs with pull-ups)
+#define TRAIN1_BTN1_PIN 39
+#define TRAIN1_BTN2_PIN 38
+#define TRAIN2_BTN1_PIN 45  // Changed from 37 (boot loop)
+#define TRAIN2_BTN2_PIN 19  // Changed from 36 (boot loop)
+#define TRAIN3_BTN1_PIN 0   // Changed from 35 (boot loop) - Note: Boot mode pin, test carefully
+#define TRAIN3_BTN2_PIN 21
+
+// Speed mapping constants
+#define SPEED_MIN 175
+#define SPEED_MAX 255
+#define ADC_MAX 4095
+
 class HardwareInputs {
 public:
     static bool begin();
@@ -14,6 +37,13 @@ public:
 
 private:
     static bool lastEStopState;
+    static bool lastButtonStates[3][2];  // [train][button]
+
+    static void updateEStop();
+    static void updateSpeedControls();
+    static void updateDirectionControls();
+    static void updateEffectButtons();
+    static uint8_t mapSpeedFromADC(uint16_t adcValue);
 };
 
 #endif // HARDWAREINPUTS_H

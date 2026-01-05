@@ -102,6 +102,12 @@ void Display::showMessage(const String& message, uint16_t color) {
     tft.println(message);
 }
 
+bool Display::showConfirmation(const String& message) {
+    // This is now handled by TouchHandler::showUnassignConfirmation()
+    // Kept for future use if needed
+    return false;
+}
+
 void Display::drawBorder(uint16_t color) {
     // Top border
     tft.fillRect(0, 0, tft.width(), BORDER_WIDTH, color);
@@ -141,62 +147,107 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     // Clear column area
     tft.fillRect(x, y, width, height, COLOR_BACKGROUND);
 
-    int textY = y + 10;
+    int textY = y + 3;  // Minimal top padding (after white border)
     int lineHeight = 25;
+    int nameBarHeight = 16;
 
-    // Train name (smaller font)
-    tft.setTextSize(1);
-    tft.setTextColor(config.assigned ? COLOR_TEXT_PRIMARY : COLOR_TEXT_SECONDARY);
-    tft.setCursor(x + 10, textY);
-    if (config.assigned) {
-        // Truncate name if too long
-        String displayName = config.name;
-        if (displayName.length() > 20) {
-            displayName = displayName.substring(0, 20);
-        }
-        tft.print(displayName);
-    } else {
-        tft.print("Not Assigned");
+    // Draw white border at top (between header and train name bar)
+    int barWidth = width;
+    // For the last column, extend to cover the gap with the border
+    if (slotIndex == MAX_TRAINS - 1) {
+        barWidth = tft.width() - x - BORDER_WIDTH;
     }
+    tft.drawFastHLine(x, y, barWidth, TFT_WHITE);
 
-    if (config.assigned) {
-        textY += 20;
-
-        // Speed
-        tft.setTextSize(3);
-        tft.setTextColor(COLOR_TEXT_PRIMARY);
-        tft.setCursor(x + 10, textY);
-        tft.print(state.speed);
-        textY += 30;
-
-        // Direction (no "Dir:" label)
+    if (!config.assigned) {
+        // Not assigned - show centered message (no status bar)
         tft.setTextSize(2);
-        tft.setTextColor(state.direction == 'F' ? TFT_GREEN : TFT_ORANGE);
-        tft.setCursor(x + 10, textY);
-        tft.print(state.direction == 'F' ? "FWD" : "REV");
-        textY += lineHeight + 5;
-
-        // Button 1
-        tft.setTextSize(1);
-        tft.setTextColor(state.button1Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
-        tft.setCursor(x + 10, textY);
-        tft.print("[1] ");
-        tft.print(config.button1.label);
-        textY += lineHeight;
-
-        // Button 2
-        tft.setTextColor(state.button2Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
-        tft.setCursor(x + 10, textY);
-        tft.print("[2] ");
-        tft.print(config.button2.label);
-    } else {
-        // Show tap to assign message
-        textY += lineHeight + 10;
-        tft.setTextSize(1);
         tft.setTextColor(COLOR_TEXT_SECONDARY);
-        tft.setCursor(x + 10, textY);
-        tft.print("Tap to assign");
+
+        // Center each word in the column
+        int centerX = x + (width / 2);
+
+        // "Click" - 5 chars * 12px/char = 60px wide
+        tft.setCursor(centerX - 30, y + 80);
+        tft.println("Click");
+
+        // "to" - 2 chars * 12px/char = 24px wide
+        tft.setCursor(centerX - 12, y + 105);
+        tft.println("to");
+
+        // "assign" - 6 chars * 12px/char = 72px wide
+        tft.setCursor(centerX - 36, y + 130);
+        tft.println("assign");
+
+        return;
     }
+
+    // Train is assigned - draw connection status bar
+    uint16_t statusColor = state.connected ? TFT_DARKGREEN : TFT_MAROON;
+    tft.fillRect(x, y + 1, barWidth, nameBarHeight, statusColor);
+
+    // Train name text on the status bar
+    tft.setTextSize(1);
+    tft.setTextColor(COLOR_TEXT_PRIMARY);
+    tft.setCursor(x + 5, textY);  // Small cursor indent for readability
+
+    // Truncate name if too long
+    String displayName = config.name;
+    if (displayName.length() > 20) {
+        displayName = displayName.substring(0, 20);
+    }
+    tft.print(displayName);
+
+    // Position below the name bar + white border
+    textY = y + nameBarHeight + 5;
+
+    // Speed
+    tft.setTextSize(3);
+    tft.setTextColor(COLOR_TEXT_PRIMARY);
+    tft.setCursor(x + 10, textY);
+    tft.print(state.speed);
+    textY += 30;
+
+    // Direction (no "Dir:" label)
+    tft.setTextSize(2);
+    tft.setTextColor(state.direction == 'F' ? TFT_GREEN : TFT_ORANGE);
+    tft.setCursor(x + 10, textY);
+    tft.print(state.direction == 'F' ? "FWD" : "REV");
+    textY += lineHeight + 5;
+
+    // Button 1
+    tft.setTextSize(1);
+    tft.setTextColor(state.button1Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
+    tft.setCursor(x + 10, textY);
+    tft.print("[1] ");
+    tft.print(config.button1.label);
+    textY += lineHeight;
+
+    // Button 2
+    tft.setTextColor(state.button2Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
+    tft.setCursor(x + 10, textY);
+    tft.print("[2] ");
+    tft.print(config.button2.label);
+
+    // Bottom buttons (Config and Unassign)
+    int buttonHeight = 30;
+    int buttonY = y + height - buttonHeight - 5;
+    int buttonWidth = (width - 15) / 2;  // Two buttons with gap
+    int buttonGap = 5;
+
+    // Config button (left)
+    tft.fillRoundRect(x + 5, buttonY, buttonWidth, buttonHeight, 4, COLOR_CONFIG_BUTTON);
+    tft.setTextSize(1);
+    tft.setTextColor(TFT_WHITE);
+    tft.setCursor(x + 5 + (buttonWidth / 2) - 18, buttonY + 11);
+    tft.print("Config");
+
+    // Unassign button (right)
+    tft.fillRoundRect(x + 10 + buttonWidth, buttonY, buttonWidth, buttonHeight, 4, COLOR_UNASSIGN_BUTTON);
+    tft.setTextColor(TFT_WHITE);
+    // "Unassign" = 8 chars * 6px = 48px wide at text size 1
+    tft.setCursor(x + 10 + buttonWidth + (buttonWidth / 2) - 24, buttonY + 11);
+    tft.print("Unassign");
 }
 
 void Display::drawDividers() {

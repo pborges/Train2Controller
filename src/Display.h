@@ -18,7 +18,7 @@
 #define BORDER_WIDTH 5
 #define HEADER_HEIGHT 60
 #define STATUS_HEIGHT 40
-#define TRAIN_SECTION_Y 80
+#define TRAIN_SECTION_Y 65  // HEADER_HEIGHT + BORDER_WIDTH (no gap)
 
 // Colors
 #define COLOR_ESTOP_ACTIVE TFT_RED
@@ -30,6 +30,8 @@
 #define COLOR_DIVIDER TFT_DARKGREY
 #define COLOR_BUTTON_ACTIVE TFT_YELLOW
 #define COLOR_BUTTON_INACTIVE TFT_DARKGREY
+#define COLOR_CONFIG_BUTTON TFT_NAVY
+#define COLOR_UNASSIGN_BUTTON TFT_MAROON
 
 // LovyanGFX configuration for ST7796
 class LGFX : public lgfx::LGFX_Device
@@ -90,6 +92,7 @@ public:
     static void updateTrainSlot(int slotIndex);
     static void updateAllTrainSlots();
     static void showMessage(const String& message, uint16_t color = TFT_WHITE);
+    static bool showConfirmation(const String& message);
 
     static LGFX* getTFT() { return &tft; }
 

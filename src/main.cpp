@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "Display.h"
 #include "TouchHandler.h"
+#include "HardwareInputs.h"
 
 // Global train data arrays (defined in TrainData.h)
 TrainConfig g_trainConfigs[MAX_TRAINS];
@@ -48,11 +49,16 @@ void setup() {
 
     // Show boot screen
     Display::showBootScreen();
-    delay(2000);
+    delay(1000);
 
     // Initialize touch controller
     if (!TouchHandler::begin()) {
         Serial.println("WARNING: Touch controller failed to initialize");
+    }
+
+    // Initialize hardware inputs (E-STOP)
+    if (!HardwareInputs::begin()) {
+        Serial.println("WARNING: Hardware inputs failed to initialize");
     }
 
     // Initialize SD card and configuration
@@ -85,6 +91,9 @@ void setup() {
 }
 
 void loop() {
+    // Update hardware inputs (E-STOP)
+    HardwareInputs::update();
+
     // Update touch handler
     TouchHandler::update();
 

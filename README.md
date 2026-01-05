@@ -1,4 +1,5 @@
 # Train2Controller2
+
 ## Overview
 
 The Train2Controller is a dedicated hardware interface built around the ESP32-S3 microcontroller. It provides
@@ -23,7 +24,6 @@ Each of the three locomotive control channels includes the following components:
 - **ST7796S SPI Display Module** - 4.0-inch 320×480 TFT LCD with capacitive touch interface for status display and
   configuration
 - **SD Card Slot** - Storage for configuration files and user settings
-
 
 ## Features
 
@@ -56,15 +56,18 @@ The top section displays controller-wide status and configuration options:
 The bottom section is divided into three equal vertical columns, one per locomotive control slot. Each column displays:
 
 - **Locomotive Identifier** - User-defined name from configuration file (defaults to Bluetooth device ID)
+    - **BLE Connection Status** - Colored background bar behind name:
+        - **Dark green**: BLE connected
+        - **Dark red/maroon**: Disconnected or not yet connected
 - **Current Speed** - Numeric speed value (000-255)
-- **Direction Indicator** - Forward (F) or Reverse (R)
+- **Direction Indicator** - Forward (FWD) or Reverse (REV)
 - **Button 1 Label and Status** - Configurable label (default: "Horn")
 - **Button 2 Label and Status** - Configurable label (default: "Aux")
 
 Unassigned slots display "Not Assigned" placeholder text.
 When Not assigned, pressing the slot will scan for a nearby locomotive and assign it to the slot.
 
-Visual separators (lines) delineate each section for clarity.
+Visual separators (white lines) delineate each train column for clarity.
 
 ### Boot Sequence
 
@@ -81,20 +84,27 @@ locomotives.
 
 ### BLE Device Scanning
 
-The controller uses active BLE scanning to discover nearby Train2 locomotives. When the user initiates a scan (by tapping an unassigned train slot or the "Assign" button), the controller performs a 3-second scan for compatible devices.
+The controller uses active BLE scanning to discover nearby Train2 locomotives. When the user initiates a scan (by
+tapping an unassigned train slot or the "Assign" button), the controller performs a 3-second scan for compatible
+devices.
 
 **Device Filtering:**
 
-Train2 locomotives are identified using a **name-based filter** rather than service advertisements. The controller accepts devices that meet either of these criteria:
+Train2 locomotives are identified using a **name-based filter** rather than service advertisements. The controller
+accepts devices that meet either of these criteria:
 
 1. **Device name contains "TRAIN-"** (case-sensitive) - Primary filter method
 2. **Device advertises Nordic UART Service** (UUID: `6E400001-B5A3-F393-E0A9-E50E24DCCA9E`) - Secondary filter
 
 **Why Name-Based Filtering?**
 
-Many BLE devices, including Train2 locomotives, do not advertise their full service list in advertisement packets to conserve battery and reduce packet size. The Nordic UART Service is typically only visible after connecting to the device. By filtering on the device name pattern `TRAIN-*`, the controller can identify compatible locomotives during the initial scan without requiring a connection attempt.
+Many BLE devices, including Train2 locomotives, do not advertise their full service list in advertisement packets to
+conserve battery and reduce packet size. The Nordic UART Service is typically only visible after connecting to the
+device. By filtering on the device name pattern `TRAIN-*`, the controller can identify compatible locomotives during the
+initial scan without requiring a connection attempt.
 
 **Example Device Names:**
+
 - `TRAIN-3E71D4` - Locomotive with MAC suffix
 - `TRAIN-EXPRESS` - Custom-named locomotive
 - `TRAIN-001` - Numbered locomotive
@@ -277,7 +287,8 @@ trains:
 
 ### ST7796S Display Module Pin Configuration
 
-This module is a 4.0-inch 320×480 TFT LCD with ST7796S controller, FT6336U capacitive touch controller (I2C address 0x38), and integrated SD card reader.
+This module is a 4.0-inch 320×480 TFT LCD with ST7796S controller, FT6336U capacitive touch controller (I2C address
+0x38), and integrated SD card reader.
 
 | Pin | Label     | Function            | Description                                                                         |
 |-----|-----------|---------------------|-------------------------------------------------------------------------------------|
@@ -319,27 +330,69 @@ This module is a 4.0-inch 320×480 TFT LCD with ST7796S controller, FT6336U capa
 | CTP_INT   | 13      | GPIO 17       | LEFT     | FT6336U Interrupt     |
 | SD_CS     | 14      | GPIO 14       | LEFT     | SD Card Chip Select   |
 
+### Physical Control Pin Assignments
+
+All control inputs are located on the RIGHT side of the ESP32-S3 for convenient wiring.
+
+#### Speed Control (Analog Inputs - 10kΩ Potentiometers)
+
+| Control       | GPIO | ADC Channel | Side  | Notes                          |
+|---------------|------|-------------|-------|--------------------------------|
+| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 175-255 speed |
+| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 175-255 speed |
+| Train 3 Speed | 20   | ADC2_CH9    | RIGHT | 0-3.3V mapped to 175-255 speed |
+
+#### Direction Control (Digital Inputs - Toggle Switches with Internal Pull-ups)
+
+| Control           | GPIO | Side  | Logic                     |
+|-------------------|------|-------|---------------------------|
+| Train 1 Direction | 42   | RIGHT | LOW=Forward, HIGH=Reverse |
+| Train 2 Direction | 41   | RIGHT | LOW=Forward, HIGH=Reverse |
+| Train 3 Direction | 40   | RIGHT | LOW=Forward, HIGH=Reverse |
+
+#### Effect Buttons (Digital Inputs - Momentary Push Buttons with Internal Pull-ups)
+
+| Control          | GPIO | Side  | Function               |
+|------------------|------|-------|------------------------|
+| Train 1 Button 1 | 39   | RIGHT | Programmable (Horn)    |
+| Train 1 Button 2 | 38   | RIGHT | Programmable (Bell)    |
+| Train 2 Button 1 | 37   | RIGHT | Programmable (Whistle) |
+| Train 2 Button 2 | 36   | RIGHT | Programmable (Aux)     |
+| Train 3 Button 1 | 35   | RIGHT | Programmable (Whistle) |
+| Train 3 Button 2 | 21   | RIGHT | Programmable (Aux)     |
+
+#### Emergency Stop (Digital Input - Toggle Switch with Internal Pull-down)
+
+| Control | GPIO | Side  | Logic                                               |
+|---------|------|-------|-----------------------------------------------------|
+| E-STOP  | 47   | RIGHT | HIGH=Normal operation, LOW/Floating=EMERGENCY STOP |
+
+**E-STOP Fail-Safe Behavior**: The E-STOP pin uses an internal pull-down resistor. In normal operation, the E-STOP
+switch connects the pin to 3.3V (HIGH = "all clear" signal). If the wire disconnects or the switch fails open, the pin
+will be pulled LOW by the internal resistor, triggering an emergency stop on all locomotives. This ensures fail-safe
+operation: any fault condition results in an emergency stop.
+
 ### ESP32-S3 Pin Layout
 
-| CONNECTIONS | ESP LEFT | ESP RIGHT | CONNECTIONS |
-|-------------|----------|-----------|-------------|
-|             | 3.3V     | TX        |             |
-|             | EN       | RX        |             |
-|             | 4        | 1         |             |
-|             | 5        | 2         |             |
-| CTP_SDA     | 6        | 42        |             |
-| CTP_SCL     | 7        | 41        |             |
-| LCD_RST     | 8        | 40        |             |
-| LCD_RS/DC   | 9        | 39        |             |
-| LCD_CS      | 10       | 38        |             |
-| SPI_MOSI    | 11       | 37        |             |
-| SPI_SCK     | 12       | 36        |             |
-| SPI_MISO    | 13       | 35        |             |
-| SD_CS       | 14       | 0         |             |
-| LED_BL      | 15       | 45        |             |
-| CTP_RST     | 16       | 48        |             |
-| CTP_INT     | 17       | 47        |             |
-|             | 18       | 21        |             |
-|             | 3        | 20        |             |
-|             | 46       | 19        |             |
-| LCD_VCC     | 5V       | GND       | LCD_GND     |
+| CONNECTIONS | ESP LEFT | ESP RIGHT | CONNECTIONS        |
+|-------------|----------|-----------|--------------------|
+|             | 3.3V     | TX        |                    |
+|             | EN       | RX        |                    |
+|             | 4        | 1         | Train1_Speed (ADC) |
+|             | 5        | 2         | Train2_Speed (ADC) |
+| CTP_SDA     | 6        | 42        | Train1_Direction   |
+| CTP_SCL     | 7        | 41        | Train2_Direction   |
+| LCD_RST     | 8        | 40        | Train3_Direction   |
+| LCD_RS/DC   | 9        | 39        | Train1_Button1     |
+| LCD_CS      | 10       | 38        | Train1_Button2     |
+| SPI_MOSI    | 11       | 37        | Train2_Button1     |
+| SPI_SCK     | 12       | 36        | Train2_Button2     |
+| SPI_MISO    | 13       | 35        | Train3_Button1     |
+| SD_CS       | 14       | 0         |                    |
+| LED_BL      | 15       | 45        |                    |
+| CTP_RST     | 16       | 48        |                    |
+| CTP_INT     | 17       | 47        | E-STOP (pull-down) |
+|             | 18       | 21        | Train3_Button2     |
+|             | 3        | 20        | Train3_Speed (ADC) |
+|             | 46       | 19        |                    |
+| LCD_VCC     | 5V       | GND       | LCD_GND            |

@@ -56,9 +56,12 @@ bool Config::saveConfig() {
 
     String yaml = "trains:\n";
 
+    // Always save all 3 slots to maintain positions
     for (int i = 0; i < MAX_TRAINS; i++) {
+        yaml += "  # Train Slot " + String(i + 1) + "\n";
+
         if (g_trainConfigs[i].assigned) {
-            yaml += "  # Train Slot " + String(i + 1) + "\n";
+            // Assigned slot - save full config
             yaml += "  - address: \"" + g_trainConfigs[i].address + "\"\n";
             yaml += "    name: \"" + g_trainConfigs[i].name + "\"\n";
             yaml += "    button1:\n";
@@ -67,8 +70,11 @@ bool Config::saveConfig() {
             yaml += "    button2:\n";
             yaml += "      label: \"" + g_trainConfigs[i].button2.label + "\"\n";
             yaml += "      command: \"" + String(g_trainConfigs[i].button2.command) + "\"\n";
-            yaml += "\n";
+        } else {
+            // Unassigned slot - save empty address to maintain position
+            yaml += "  - address: \"\"\n";
         }
+        yaml += "\n";
     }
 
     return writeFile("/config.yml", yaml);
@@ -127,7 +133,10 @@ bool Config::parseYAML(const String& content) {
                 if (parseLine(addressLine, key, value)) {
                     if (key == "address") {
                         g_trainConfigs[trainIndex].address = value;
-                        g_trainConfigs[trainIndex].assigned = true;
+                        // Only mark as assigned if address is not empty
+                        g_trainConfigs[trainIndex].assigned = (value.length() > 0);
+                        Serial.printf("Slot %d: address='%s', assigned=%d\n",
+                                    trainIndex, value.c_str(), g_trainConfigs[trainIndex].assigned);
                     }
                 }
                 continue;

@@ -9,15 +9,8 @@ trains:
       label: "Bell"
       command: "B"
 
-  # Train Slot 2 - Not Assigned
+  # Train Slot 2
   - address: ""
-    name: "Not Assigned"
-    button1:
-      label: "Horn"
-      command: "H"
-    button2:
-      label: "Aux"
-      command: "A"
 
   # Train Slot 3
   - address: "11:22:33:44:55:66"

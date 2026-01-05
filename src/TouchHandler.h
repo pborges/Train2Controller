@@ -15,7 +15,13 @@ enum TouchRegion {
     REGION_TRAIN1 = 0,
     REGION_TRAIN2 = 1,
     REGION_TRAIN3 = 2,
-    REGION_HEADER = 3
+    REGION_HEADER = 3,
+    REGION_TRAIN1_CONFIG = 10,
+    REGION_TRAIN1_UNASSIGN = 11,
+    REGION_TRAIN2_CONFIG = 12,
+    REGION_TRAIN2_UNASSIGN = 13,
+    REGION_TRAIN3_CONFIG = 14,
+    REGION_TRAIN3_UNASSIGN = 15
 };
 
 class TouchHandler {
@@ -32,6 +38,7 @@ private:
 
     static TouchRegion mapCoordinateToRegion(uint16_t x, uint16_t y);
     static void handleRegionTouch(TouchRegion region);
+    static bool showUnassignConfirmation();
 };
 
 #endif // TOUCHHANDLER_H

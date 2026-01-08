@@ -336,11 +336,14 @@ All control inputs are located on the RIGHT side of the ESP32-S3 for convenient 
 
 #### Speed Control (Analog Inputs - 10kΩ Potentiometers)
 
-| Control       | GPIO | ADC Channel | Side  | Notes                          |
-|---------------|------|-------------|-------|--------------------------------|
-| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 175-255 speed |
-| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 175-255 speed |
-| Train 3 Speed | 20   | ADC2_CH9    | RIGHT | 0-3.3V mapped to 175-255 speed |
+**IMPORTANT**: All speed pots MUST use ADC1 channels. ADC2 does not work when BLE/WiFi is active on ESP32-S3.
+**Potentiometers MUST be connected to 3.3V** (NOT 5V). The ESP32-S3 ADC maximum input is 3.3V.
+
+| Control       | GPIO | ADC Channel | Side  | Notes                                   |
+|---------------|------|-------------|-------|-----------------------------------------|
+| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 175-255 speed          |
+| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 175-255 speed          |
+| Train 3 Speed | 3    | ADC1_CH2    | RIGHT | 0-3.3V mapped to 175-255 speed (UPDATED)|
 
 #### Direction Control (Digital Inputs - Toggle Switches with Internal Pull-ups)
 
@@ -395,6 +398,6 @@ operation: any fault condition results in an emergency stop.
 | CTP_RST        | 16       | 48        |                    |
 | CTP_INT        | 17       | 47        | E-STOP (pull-down) |
 |                | 18       | 21        | Train3_Button2     |
-|                | 3        | 20        | Train3_Speed (ADC) |
+| Train3_Speed   | 3        | 20        |                    |
 |                | 46       | 19        | Train2_Button2     |
 | LCD_VCC        | 5V       | GND       | LCD_GND            |

@@ -150,17 +150,15 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     // Clear column area
     tft.fillRect(x, y, width, height, COLOR_BACKGROUND);
 
-    int textY = y + 3;  // Minimal top padding (after white border)
+    int textY = y + 3;  // Minimal top padding
     int lineHeight = 25;
     int nameBarHeight = 16;
 
-    // Draw white border at top (between header and train name bar)
     int barWidth = width;
     // For the last column, extend to cover the gap with the border
     if (slotIndex == MAX_TRAINS - 1) {
         barWidth = tft.width() - x - BORDER_WIDTH;
     }
-    tft.drawFastHLine(x, y, barWidth, TFT_WHITE);
 
     if (!config.assigned) {
         // Not assigned - show centered message (no status bar)
@@ -254,10 +252,6 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
 }
 
 void Display::drawDividers() {
-    // Horizontal divider between header and train section
-    tft.drawFastHLine(BORDER_WIDTH, HEADER_HEIGHT + BORDER_WIDTH,
-                      tft.width() - (BORDER_WIDTH * 2), COLOR_DIVIDER);
-
     // Vertical dividers between train columns (white)
     int availableWidth = tft.width() - (BORDER_WIDTH * 2);
     int columnWidth = availableWidth / MAX_TRAINS;

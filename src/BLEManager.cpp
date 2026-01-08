@@ -272,29 +272,21 @@ void BLEManager::buildCommandPacket(int slotIndex, char* buffer) {
     TrainState& state = g_trainStates[slotIndex];
     TrainConfig& config = g_trainConfigs[slotIndex];
 
-    // Build packet: [Direction][Speed:3][Sound]\n
-    // Example: F255H\n (Forward, speed 255, horn)
+    // Build packet: [Direction][Speed:3][Aux1][Aux2]\n
+    // Example: F255H_\n (Forward, speed 255, horn on aux1, nothing on aux2)
 
     char direction = state.direction;
     uint8_t speed = state.speed;
-    char sound = '_';  // Default: no sound
+    char aux1 = state.button1Active ? config.button1.command : '_';
+    char aux2 = state.button2Active ? config.button2.command : '_';
 
-    // Determine sound effect based on active buttons
-    if (state.button1Active) {
-        sound = config.button1.command;
-        DEBUG_PRINTF("[BLE] Slot %d: Button1 active, command='%c'\n", slotIndex, sound);
-    } else if (state.button2Active) {
-        sound = config.button2.command;
-        DEBUG_PRINTF("[BLE] Slot %d: Button2 active, command='%c'\n", slotIndex, sound);
-    }
+    // Format: D###AA\n (7 characters including newline)
+    sprintf(buffer, "%c%03d%c%c\n", direction, speed, aux1, aux2);
 
-    // Format: D###S\n (6 characters including newline)
-    sprintf(buffer, "%c%03d%c\n", direction, speed, sound);
-
-    DEBUG_PRINTF("[BLE] Slot %d: Built packet - Dir=%c Speed=%d Sound=%c | Raw: '%s' (hex: %02X %02X %02X %02X %02X %02X)\n",
-        slotIndex, direction, speed, sound, buffer,
+    DEBUG_PRINTF("[BLE] Slot %d: Built packet - Dir=%c Speed=%d Aux1=%c Aux2=%c | Raw: '%s' (hex: %02X %02X %02X %02X %02X %02X %02X)\n",
+        slotIndex, direction, speed, aux1, aux2, buffer,
         (uint8_t)buffer[0], (uint8_t)buffer[1], (uint8_t)buffer[2],
-        (uint8_t)buffer[3], (uint8_t)buffer[4], (uint8_t)buffer[5]);
+        (uint8_t)buffer[3], (uint8_t)buffer[4], (uint8_t)buffer[5], (uint8_t)buffer[6]);
 }
 
 void BLEManager::transmitToTrain(int slotIndex) {
@@ -316,7 +308,7 @@ void BLEManager::transmitToTrain(int slotIndex) {
     }
 
     // Build command packet
-    char packet[7];
+    char packet[8];  // 7 bytes + null terminator
     buildCommandPacket(slotIndex, packet);
 
     // Transmit to train
@@ -324,7 +316,7 @@ void BLEManager::transmitToTrain(int slotIndex) {
         DEBUG_PRINTF("[BLE TX] Slot %d: Sending to %s...\n", slotIndex,
             g_trainConfigs[slotIndex].address.c_str());
 
-        connections[slotIndex].rxCharacteristic->writeValue((uint8_t*)packet, 6);
+        connections[slotIndex].rxCharacteristic->writeValue((uint8_t*)packet, 7);  // 7 bytes including newline
         connections[slotIndex].lastTransmit = millis();
         connections[slotIndex].lastSuccessfulTransmit = millis();
         connections[slotIndex].failedTransmitCount = 0;
@@ -358,109 +350,14 @@ void BLEManager::transmitAllTrains() {
 }
 
 void BLEManager::bleTask(void* parameter) {
-    DEBUG_PRINTLN("BLE task running on Core 1");
+    Serial.println("BLE task running on Core 1 - transmit only mode");
 
     const TickType_t transmitInterval = pdMS_TO_TICKS(100);  // 100ms = 10Hz
     TickType_t lastWakeTime = xTaskGetTickCount();
 
-    // Give the system a moment to fully initialize
-    vTaskDelay(pdMS_TO_TICKS(2000));
-
-    // Attempt initial reconnection to configured trains
-    if (!initialReconnectDone) {
-        DEBUG_PRINTLN("BLE task: Scanning for available trains before reconnecting...");
-
-        // Perform a scan to find which trains are actually online
-        BLEScanResults results = scanner->start(SCAN_TIME_SECONDS, false);
-        int deviceCount = results.getCount();
-        DEBUG_PRINTF("BLE task: Scan found %d devices\n", deviceCount);
-
-        // Build a list of online devices by MAC address
-        String onlineDevices[deviceCount];
-        for (int i = 0; i < deviceCount; i++) {
-            BLEAdvertisedDevice device = results.getDevice(i);
-            onlineDevices[i] = device.getAddress().toString().c_str();
-        }
-        scanner->clearResults();
-
-        // Now try to connect only to configured trains that are online
-        for (int i = 0; i < MAX_TRAINS; i++) {
-            if (g_trainConfigs[i].assigned && !g_trainConfigs[i].address.isEmpty()) {
-                if (!connections[i].connected) {
-                    // Check if this train was found in the scan
-                    bool found = false;
-                    for (int j = 0; j < deviceCount; j++) {
-                        if (onlineDevices[j].equalsIgnoreCase(g_trainConfigs[i].address)) {
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (found) {
-                        DEBUG_PRINTF("BLE task: Train %d (%s) is online, connecting...\n",
-                            i + 1, g_trainConfigs[i].address.c_str());
-
-                        if (connectToTrain(i, g_trainConfigs[i].address)) {
-                            DEBUG_PRINTF("BLE task: Connected to train %d\n", i + 1);
-                            // Update display to show connection
-                            Display::updateTrainSlot(i);
-                        } else {
-                            DEBUG_PRINTF("BLE task: Failed to connect to train %d\n", i + 1);
-                        }
-
-                        // Brief delay between connection attempts
-                        vTaskDelay(pdMS_TO_TICKS(500));
-                    } else {
-                        DEBUG_PRINTF("BLE task: Train %d (%s) not found in scan - skipping\n",
-                            i + 1, g_trainConfigs[i].address.c_str());
-                    }
-                }
-            }
-        }
-        initialReconnectDone = true;
-        DEBUG_PRINTLN("BLE task: Initial reconnect complete");
-    }
-
     while (true) {
         // Transmit commands to all connected trains at 10Hz
         transmitAllTrains();
-
-        // Check for disconnected trains and attempt reconnect
-        static unsigned long lastReconnectCheck = 0;
-        if (millis() - lastReconnectCheck > 5000) {  // Check every 5 seconds
-            lastReconnectCheck = millis();
-
-            for (int i = 0; i < MAX_TRAINS; i++) {
-                if (g_trainConfigs[i].assigned && !g_trainConfigs[i].address.isEmpty()) {
-                    if (!connections[i].connected) {
-                        DEBUG_PRINTF("[BLE] Slot %d is configured but disconnected, attempting reconnect...\n", i);
-
-                        // Quick scan to see if this specific train is available
-                        BLEScanResults results = scanner->start(1, false);  // 1 second quick scan
-                        bool found = false;
-                        for (int j = 0; j < results.getCount(); j++) {
-                            BLEAdvertisedDevice device = results.getDevice(j);
-                            String addr = device.getAddress().toString().c_str();
-                            if (addr.equalsIgnoreCase(g_trainConfigs[i].address)) {
-                                found = true;
-                                break;
-                            }
-                        }
-                        scanner->clearResults();
-
-                        if (found) {
-                            DEBUG_PRINTF("[BLE] Slot %d: Train found, reconnecting...\n", i);
-                            if (connectToTrain(i, g_trainConfigs[i].address)) {
-                                DEBUG_PRINTF("[BLE] Slot %d: Reconnected successfully\n", i);
-                                Display::updateTrainSlot(i);
-                            }
-                        } else {
-                            DEBUG_PRINTF("[BLE] Slot %d: Train not found in scan\n", i);
-                        }
-                    }
-                }
-            }
-        }
 
         // Wait for next interval
         vTaskDelayUntil(&lastWakeTime, transmitInterval);

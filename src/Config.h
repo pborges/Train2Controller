@@ -15,9 +15,6 @@ public:
     // Save configuration to SD card
     static bool saveConfig();
 
-    // Create default config.yml file
-    static bool createDefaultConfig();
-
 private:
     static bool parseYAML(const String& content);
     static String readFile(const char* path);

@@ -6,8 +6,8 @@ trains:
       label: "Horn"
       command: "H"
     button2:
-      label: "Bell"
-      command: "B"
+      label: "Whistle"
+      command: "W"
 
   # Train Slot 2
   - address: "11:22:33:44:55:66"
@@ -16,8 +16,8 @@ trains:
       label: "Horn"
       command: "H"
     button2:
-      label: "Bell"
-      command: "B"
+      label: "Whistle"
+      command: "W"
 
   # Train Slot 3
   - address: "11:22:33:44:55:66"
@@ -26,5 +26,5 @@ trains:
       label: "Horn"
       command: "H"
     button2:
-      label: "Bell"
-      command: "B"
+      label: "Whistle"
+      command: "W"

@@ -150,36 +150,33 @@ change speed response characteristics.
 
 Each command packet consists of 5 ASCII characters followed by a newline delimiter (`\n`):
 
-| Position | Character Count | Field        | Description                                      |
-|----------|-----------------|--------------|--------------------------------------------------|
-| 1        | 1               | Direction    | Motor direction: `F` (Forward) or `R` (Reverse)  |
-| 2-4      | 3               | Speed        | Motor speed as 3-digit ASCII decimal (000-255)   |
-| 5        | 1               | Sound Effect | Active sound effect identifier (see table below) |
-| 6        | 1               | Terminator   | Newline character (`\n`)                         |
+| Position | Character Count | Field      | Description                                     |
+|----------|-----------------|------------|-------------------------------------------------|
+| 1        | 1               | Direction  | Motor direction: `F` (Forward) or `R` (Reverse) |
+| 2-4      | 3               | Speed      | Motor speed as 3-digit ASCII decimal (000-255)  |
+| 5        | 1               | Aux 1      | Aux 1 function                                  |
+| 6        | 1               | Aux 2      | Aux 2 function                                  |
+| 7        | 1               | Terminator | Newline character (`\n`)                        |
 
 #### Example Packets
 
-- `F175H\n` - Forward at speed 175 with horn active
-- `R200_\n` - Reverse at speed 200 with no sound
-- `F000_\n` - Forward direction, stopped (speed 000), no sound
+- `F175H_\n` - Forward at speed 175 with horn active and no aux 2 function
+- `R200__\n` - Reverse at speed 200 with no aux 1 or 2 functions
+- `F000__\n` - Forward direction, stopped (speed 000), no aux 1 or two functions
 
 **Note:** This controller implementation transmits speed values in the range 175-255 during normal operation, or 000
 when stopped (via E-STOP or zero potentiometer position).
 
-### Sound Effect Codes
+### Aux Functions
 
-The sound effect character is sent in position 5 of the command packet. Standard codes include:
+| Aux Function | Description |
+|--------------|-------------|
+| _            | None        |
+| H            | Sound Horn  |
 
-| Code | Effect  | Description               |
-|------|---------|---------------------------|
-| `_`  | Silent  | No sound effect active    |
-| `H`  | Horn    | Horn/whistle sound effect |
-| `B`  | Bell    | Bell sound effect         |
-| `W`  | Whistle | Whistle sound effect      |
+**Custom Aux Function Mapping:**
 
-**Custom Sound Effects:**
-
-Additional sound effect codes can be defined in your locomotive firmware and mapped to controller buttons via the YAML
+Additional aux function codes can be defined in your locomotive firmware and mapped to controller buttons via the YAML
 configuration file. Each button can be configured with any single-character command code that your locomotive supports.
 
 **Example:**
@@ -218,8 +215,8 @@ trains:
       label: "Horn"
       command: "H"
     button2:
-      label: "Bell"
-      command: "B"
+      label: "Whistle"
+      command: "W"
 
   # Train Slot 2
   - address: "11:22:33:44:55:66"
@@ -228,8 +225,8 @@ trains:
       label: "Whistle"
       command: "W"
     button2:
-      label: "Brake"
-      command: "X"
+      label: "Horn"
+      command: "H"
 
   # Train Slot 3
   - address: "99:88:77:66:55:44"
@@ -247,7 +244,7 @@ trains:
 - **address** - Bluetooth MAC address of the train (discovered via BLE scan)
 - **name** - Custom name displayed on screen (max ~15 characters recommended)
 - **button1/button2** - Button configuration with two sub-fields:
-    - **label** - Display name shown on screen (e.g., "Horn", "Bell")
+    - **label** - Display name shown on screen (e.g., "Horn", "Whistle")
     - **command** - Single character sent in protocol packet (e.g., "H", "B")
 
 ### YAML Format Notes
@@ -352,17 +349,6 @@ All control inputs are located on the RIGHT side of the ESP32-S3 for convenient 
 | Train 1 Direction | 42   | RIGHT | LOW=Reverse, HIGH=Forward |
 | Train 2 Direction | 41   | RIGHT | LOW=Reverse, HIGH=Forward |
 | Train 3 Direction | 40   | RIGHT | LOW=Reverse, HIGH=Forward |
-
-#### Effect Buttons (Digital Inputs - Momentary Push Buttons with Internal Pull-ups)
-
-| Control          | GPIO | Side  | Function               |
-|------------------|------|-------|------------------------|
-| Train 1 Button 1 | 39   | RIGHT | Programmable (Horn)    |
-| Train 1 Button 2 | 38   | RIGHT | Programmable (Bell)    |
-| Train 2 Button 1 | 45   | RIGHT | Programmable (Whistle) |
-| Train 2 Button 2 | 19   | RIGHT | Programmable (Aux)     |
-| Train 3 Button 1 | 0    | RIGHT | Programmable (Whistle) |
-| Train 3 Button 2 | 21   | RIGHT | Programmable (Aux)     |
 
 **Note:** GPIOs 35, 36, and 37 are used for PSRAM and cannot be used for buttons.
 

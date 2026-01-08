@@ -11,8 +11,8 @@
 
 // Button configuration
 struct ButtonConfig {
-    String label;      // Display name (e.g., "Horn", "Bell")
-    char command;      // Command character (e.g., 'H', 'B')
+    String label;      // Display name (e.g., "Horn", "Whistle")
+    char command;      // Command character (e.g., 'H', 'W')
 
     ButtonConfig() : label(""), command('_') {}
     ButtonConfig(const String& l, char c) : label(l), command(c) {}
@@ -28,7 +28,7 @@ struct TrainConfig {
 
     TrainConfig() : address(""), name("Not Assigned"), assigned(false) {
         button1 = ButtonConfig("Horn", 'H');
-        button2 = ButtonConfig("Aux", 'A');
+        button2 = ButtonConfig("Whistle", 'W');
     }
 };
 

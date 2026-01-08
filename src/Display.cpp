@@ -230,24 +230,48 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     tft.print("[2] ");
     tft.print(config.button2.label);
 
-    // Bottom buttons (Config and Unassign)
-    int buttonHeight = 30;
-    int buttonY = y + height - buttonHeight - 5;
-    int buttonWidth = (width - 15) / 2;  // Two buttons with gap
+    // Bottom buttons: Connect/Disconnect full width on top, Config/Unassign split on bottom
+    int connectButtonHeight = 50;  // Tall button for easier touch
+    int bottomButtonHeight = 50;   // Tall buttons for easier touch
+    int buttonWidth = (width - 15) / 2;  // Two buttons with gap for bottom row
     int buttonGap = 5;
+    int topButtonY = y + height - connectButtonHeight - bottomButtonHeight - 10;
+    int bottomButtonY = y + height - bottomButtonHeight - 5;
 
-    // Config button (left)
-    tft.fillRoundRect(x + 5, buttonY, buttonWidth, buttonHeight, 4, COLOR_CONFIG_BUTTON);
+    // Connect/Disconnect button (top row, full width)
+    int fullButtonWidth = width - 10;  // Full width minus margins
+    if (state.connected) {
+        // Disconnect button (red, full width)
+        tft.fillRoundRect(x + 5, topButtonY, fullButtonWidth, connectButtonHeight, 4, TFT_MAROON);
+        tft.setTextSize(2);
+        tft.setTextColor(TFT_WHITE);
+        // "Disconnect" = 10 chars * 12px = 120px wide at text size 2
+        tft.setCursor(x + 5 + (fullButtonWidth / 2) - 60, topButtonY + 18);
+        tft.print("Disconnect");
+    } else {
+        // Connect button (green, full width)
+        tft.fillRoundRect(x + 5, topButtonY, fullButtonWidth, connectButtonHeight, 4, TFT_DARKGREEN);
+        tft.setTextSize(2);
+        tft.setTextColor(TFT_WHITE);
+        // "Connect" = 7 chars * 12px = 84px wide at text size 2
+        tft.setCursor(x + 5 + (fullButtonWidth / 2) - 42, topButtonY + 18);
+        tft.print("Connect");
+    }
+
+    // Config button (bottom left)
+    tft.fillRoundRect(x + 5, bottomButtonY, buttonWidth, bottomButtonHeight, 4, COLOR_CONFIG_BUTTON);
     tft.setTextSize(1);
     tft.setTextColor(TFT_WHITE);
-    tft.setCursor(x + 5 + (buttonWidth / 2) - 18, buttonY + 11);
+    // "Config" = 6 chars * 6px = 36px wide at text size 1
+    tft.setCursor(x + 5 + (buttonWidth / 2) - 18, bottomButtonY + 21);
     tft.print("Config");
 
-    // Unassign button (right)
-    tft.fillRoundRect(x + 10 + buttonWidth, buttonY, buttonWidth, buttonHeight, 4, COLOR_UNASSIGN_BUTTON);
+    // Unassign button (bottom right)
+    tft.fillRoundRect(x + 10 + buttonWidth, bottomButtonY, buttonWidth, bottomButtonHeight, 4, COLOR_UNASSIGN_BUTTON);
+    tft.setTextSize(1);
     tft.setTextColor(TFT_WHITE);
     // "Unassign" = 8 chars * 6px = 48px wide at text size 1
-    tft.setCursor(x + 10 + buttonWidth + (buttonWidth / 2) - 24, buttonY + 11);
+    tft.setCursor(x + 10 + buttonWidth + (buttonWidth / 2) - 24, bottomButtonY + 21);
     tft.print("Unassign");
 }
 

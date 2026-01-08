@@ -36,8 +36,8 @@ bool Config::loadConfig() {
 
     // Check if config file exists
     if (!SD.exists("/config.yml")) {
-        Serial.println("config.yml not found, creating default...");
-        return createDefaultConfig();
+        Serial.println("config.yml not found");
+        return false;
     }
 
     // Read config file
@@ -78,27 +78,6 @@ bool Config::saveConfig() {
     }
 
     return writeFile("/config.yml", yaml);
-}
-
-bool Config::createDefaultConfig() {
-    Serial.println("Creating default config.yml...");
-
-    // Create example configuration with one train
-    g_trainConfigs[0].assigned = true;
-    g_trainConfigs[0].address = "AA:BB:CC:DD:EE:FF";
-    g_trainConfigs[0].name = "Express Loco";
-    g_trainConfigs[0].button1 = ButtonConfig("Horn", 'H');
-    g_trainConfigs[0].button2 = ButtonConfig("Bell", 'B');
-
-    g_trainConfigs[1].assigned = false;
-
-    g_trainConfigs[2].assigned = true;
-    g_trainConfigs[2].address = "11:22:33:44:55:66";
-    g_trainConfigs[2].name = "Freight Train";
-    g_trainConfigs[2].button1 = ButtonConfig("Whistle", 'W');
-    g_trainConfigs[2].button2 = ButtonConfig("Aux", 'A');
-
-    return saveConfig();
 }
 
 bool Config::parseYAML(const String& content) {

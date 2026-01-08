@@ -70,9 +70,13 @@ TouchRegion TouchHandler::mapCoordinateToRegion(uint16_t x, uint16_t y) {
     int column = adjustedX / columnWidth;
 
     if (column >= 0 && column < MAX_TRAINS) {
-        // Check if touch is in button area (bottom 40px of train section)
+        // Check if touch is in button area (bottom 110px: 50px + 50px + spacing)
         int trainSectionHeight = 320 - TRAIN_SECTION_Y - BORDER_WIDTH;
-        int buttonAreaY = TRAIN_SECTION_Y + trainSectionHeight - 40;
+        int connectButtonHeight = 50;
+        int bottomButtonHeight = 50;
+        int buttonAreaY = TRAIN_SECTION_Y + trainSectionHeight - connectButtonHeight - bottomButtonHeight - 10;
+        int topButtonY = buttonAreaY;
+        int bottomButtonY = TRAIN_SECTION_Y + trainSectionHeight - bottomButtonHeight - 5;
 
         if (y >= buttonAreaY) {
             // Touch is in button area - determine which button
@@ -82,12 +86,23 @@ TouchRegion TouchHandler::mapCoordinateToRegion(uint16_t x, uint16_t y) {
 
             // Check if assigned before returning button regions
             if (g_trainConfigs[column].assigned) {
-                if (relativeX >= 5 && relativeX <= 5 + buttonWidth) {
-                    // Config button
-                    return (TouchRegion)(REGION_TRAIN1_CONFIG + (column * 2));
-                } else if (relativeX >= 10 + buttonWidth && relativeX <= 10 + buttonWidth * 2) {
-                    // Unassign button
-                    return (TouchRegion)(REGION_TRAIN1_UNASSIGN + (column * 2));
+                // Top row (Connect/Disconnect - full width)
+                if (y >= topButtonY && y < topButtonY + connectButtonHeight) {
+                    // Full width button
+                    if (relativeX >= 5 && relativeX <= columnWidth - 5) {
+                        // Connect/Disconnect button (full width)
+                        return (TouchRegion)(REGION_TRAIN1_CONNECT + (column * 3));
+                    }
+                }
+                // Bottom row (Config/Unassign - split width)
+                else if (y >= bottomButtonY && y < bottomButtonY + bottomButtonHeight) {
+                    if (relativeX >= 5 && relativeX <= 5 + buttonWidth) {
+                        // Config button (left)
+                        return (TouchRegion)(REGION_TRAIN1_CONFIG + (column * 3));
+                    } else if (relativeX >= 10 + buttonWidth && relativeX <= 10 + buttonWidth * 2) {
+                        // Unassign button (right)
+                        return (TouchRegion)(REGION_TRAIN1_UNASSIGN + (column * 3));
+                    }
                 }
             }
         }
@@ -219,8 +234,8 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
                                     // Set default button configurations
                                     g_trainConfigs[slotIndex].button1.label = "Horn";
                                     g_trainConfigs[slotIndex].button1.command = 'H';
-                                    g_trainConfigs[slotIndex].button2.label = "Bell";
-                                    g_trainConfigs[slotIndex].button2.command = 'B';
+                                    g_trainConfigs[slotIndex].button2.label = "Whistle";
+                                    g_trainConfigs[slotIndex].button2.command = 'W';
 
                                     // Save config
                                     Config::saveConfig();
@@ -244,13 +259,42 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
             }
             break;
 
+        case REGION_TRAIN1_CONNECT:
+        case REGION_TRAIN2_CONNECT:
+        case REGION_TRAIN3_CONNECT:
+            {
+                int slotIndex = (region - REGION_TRAIN1_CONNECT) / 3;
+                Serial.printf("Connect/Disconnect button for train %d\n", slotIndex);
+
+                if (g_trainStates[slotIndex].connected) {
+                    // Disconnect
+                    Serial.printf("Disconnecting train %d\n", slotIndex);
+                    BLEManager::disconnectTrain(slotIndex);
+                    Display::showMainUI();
+                } else {
+                    // Connect
+                    Serial.printf("Connecting to train %d at %s\n", slotIndex, g_trainConfigs[slotIndex].address.c_str());
+                    Display::showMessage("Connecting...", TFT_CYAN);
+
+                    if (BLEManager::connectToTrain(slotIndex, g_trainConfigs[slotIndex].address)) {
+                        Display::showMessage("Connected!", TFT_GREEN);
+                        delay(1000);
+                    } else {
+                        Display::showMessage("Connection failed", TFT_RED);
+                        delay(2000);
+                    }
+                    Display::showMainUI();
+                }
+            }
+            break;
+
         case REGION_TRAIN1_CONFIG:
         case REGION_TRAIN2_CONFIG:
         case REGION_TRAIN3_CONFIG:
             {
-                int slotIndex = (region - REGION_TRAIN1_CONFIG) / 2;
+                int slotIndex = (region - REGION_TRAIN1_CONFIG) / 3;
                 Serial.printf("Config button for train %d\n", slotIndex);
-                Display::showMessage("Config - Phase 2", TFT_CYAN);
+                Display::showMessage("Config - TBD", TFT_CYAN);
                 delay(1500);
                 Display::showMainUI();
             }
@@ -260,7 +304,7 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
         case REGION_TRAIN2_UNASSIGN:
         case REGION_TRAIN3_UNASSIGN:
             {
-                int slotIndex = (region - REGION_TRAIN1_UNASSIGN) / 2;
+                int slotIndex = (region - REGION_TRAIN1_UNASSIGN) / 3;
                 Serial.printf("Unassign requested for train %d\n", slotIndex);
 
                 // Show confirmation modal and wait for response

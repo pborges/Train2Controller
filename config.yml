@@ -1,7 +1,7 @@
 trains:
   # Train Slot 1
   - address: "AA:BB:CC:DD:EE:FF"
-    name: "Express Loco"
+    name: "Train 1"
     button1:
       label: "Horn"
       command: "H"
@@ -10,14 +10,21 @@ trains:
       command: "B"
 
   # Train Slot 2
-  - address: ""
+  - address: "11:22:33:44:55:66"
+    name: "Train 2"
+    button1:
+      label: "Horn"
+      command: "H"
+    button2:
+      label: "Bell"
+      command: "B"
 
   # Train Slot 3
   - address: "11:22:33:44:55:66"
-    name: "Freight Train"
+    name: "Train 3"
     button1:
-      label: "Whistle"
-      command: "W"
+      label: "Horn"
+      command: "H"
     button2:
-      label: "Aux"
-      command: "A"
+      label: "Bell"
+      command: "B"

@@ -346,9 +346,9 @@ All control inputs are located on the RIGHT side of the ESP32-S3 for convenient 
 
 | Control           | GPIO | Side  | Logic                     |
 |-------------------|------|-------|---------------------------|
-| Train 1 Direction | 42   | RIGHT | LOW=Forward, HIGH=Reverse |
-| Train 2 Direction | 41   | RIGHT | LOW=Forward, HIGH=Reverse |
-| Train 3 Direction | 40   | RIGHT | LOW=Forward, HIGH=Reverse |
+| Train 1 Direction | 42   | RIGHT | LOW=Reverse, HIGH=Forward |
+| Train 2 Direction | 41   | RIGHT | LOW=Reverse, HIGH=Forward |
+| Train 3 Direction | 40   | RIGHT | LOW=Reverse, HIGH=Forward |
 
 #### Effect Buttons (Digital Inputs - Momentary Push Buttons with Internal Pull-ups)
 

@@ -76,6 +76,9 @@ void Display::updateTrainSlot(int slotIndex) {
     int height = tft.height() - TRAIN_SECTION_Y - BORDER_WIDTH;
 
     drawTrainColumn(slotIndex, x, y, width, height);
+
+    // Redraw dividers since fillRect in drawTrainColumn erases them
+    drawDividers();
 }
 
 void Display::updateAllTrainSlots() {

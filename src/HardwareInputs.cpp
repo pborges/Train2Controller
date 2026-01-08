@@ -16,7 +16,7 @@ bool HardwareInputs::begin() {
     Serial.println("E-STOP pin configured OK");
 
     // Configure direction toggle pins with internal pull-ups
-    // LOW = Forward, HIGH = Reverse
+    // LOW = Reverse, HIGH = Forward
     // NOTE: These are JTAG pins (40=MTDO, 41=MTDI, 42=MTMS)
     Serial.printf("Configuring Train 1 direction pin (GPIO %d)...\n", TRAIN1_DIR_PIN);
     pinMode(TRAIN1_DIR_PIN, INPUT_PULLUP);
@@ -61,10 +61,12 @@ bool HardwareInputs::begin() {
     analogReadResolution(12);  // 12-bit ADC (0-4095)
     Serial.println("ADC resolution OK");
 
-    // NOTE: Commenting out global attenuation - will set per-pin instead
-    // Serial.println("Configuring ADC attenuation...");
-    // analogSetAttenuation(ADC_11db);  // Full 0-3.3V range
-    // Serial.println("ADC attenuation OK");
+    // Set per-pin attenuation for full 0-3.3V range
+    Serial.println("Configuring ADC attenuation per pin...");
+    analogSetPinAttenuation(TRAIN1_SPEED_PIN, ADC_11db);
+    analogSetPinAttenuation(TRAIN2_SPEED_PIN, ADC_11db);
+    analogSetPinAttenuation(TRAIN3_SPEED_PIN, ADC_11db);
+    Serial.println("ADC attenuation OK");
 
     // Read initial E-STOP state
     bool pinState = digitalRead(ESTOP_PIN);
@@ -184,9 +186,9 @@ void HardwareInputs::updateDirectionControls() {
     for (int i = 0; i < MAX_TRAINS; i++) {
         if (!g_trainConfigs[i].assigned) continue;
 
-        // Read direction pin (LOW=Forward, HIGH=Reverse)
+        // Read direction pin (LOW=Reverse, HIGH=Forward)
         bool pinState = digitalRead(dirPins[i]);
-        char newDirection = pinState ? 'R' : 'F';
+        char newDirection = pinState ? 'F' : 'R';
 
         // Update state if changed
         if (g_trainStates[i].direction != newDirection) {
@@ -245,18 +247,18 @@ void HardwareInputs::updateEffectButtons() {
 
 uint8_t HardwareInputs::mapSpeedFromADC(uint16_t adcValue) {
     // Map ADC value (0-4095) to speed range (175-255)
-    // With deadband at bottom for "stop"
-    const uint16_t DEADBAND = 100;  // ADC values below this = speed 0
+    // INVERTED: slider up (high voltage) = 255, slider down (low voltage) = 175
+    // With deadband at top for "stop"
+    const uint16_t DEADBAND = 100;  // ADC values above this threshold = speed 0
 
-    if (adcValue < DEADBAND) {
-        return 0;  // Stopped
+    if (adcValue > (ADC_MAX - DEADBAND)) {
+        return 0;  // Stopped (slider all the way up past deadband)
     }
 
-    // Map remaining range to 175-255
-    uint16_t adjustedValue = adcValue - DEADBAND;
+    // Map remaining range to 175-255 (inverted: high ADC = low speed)
     uint16_t adjustedMax = ADC_MAX - DEADBAND;
 
-    uint8_t speed = map(adjustedValue, 0, adjustedMax, SPEED_MIN, SPEED_MAX);
+    uint8_t speed = map(adcValue, 0, adjustedMax, SPEED_MAX, SPEED_MIN);
 
     return speed;
 }

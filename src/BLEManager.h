@@ -25,6 +25,8 @@ struct TrainConnection {
     bool connected;
     String address;
     unsigned long lastTransmit;
+    unsigned long lastSuccessfulTransmit;
+    int failedTransmitCount;
 };
 
 // Scan result structure
@@ -63,6 +65,7 @@ private:
     static bool scanActive;
     static ScanResult scanResults[MAX_SCAN_RESULTS];
     static int scanResultCount;
+    static bool initialReconnectDone;
 
     static void buildCommandPacket(int slotIndex, char* buffer);
     static void transmitToTrain(int slotIndex);

@@ -140,7 +140,7 @@ void Display::drawHeader() {
     tft.setTextSize(1);
     tft.setTextColor(COLOR_TEXT_SECONDARY);
     tft.setCursor(BORDER_WIDTH + 10, headerY + 35);
-    tft.println("Phase 1: UI Framework");
+    tft.println("Phase 3: BLE Communication");
 }
 
 void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height) {

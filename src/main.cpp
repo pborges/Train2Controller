@@ -4,6 +4,7 @@
 #include "Display.h"
 #include "TouchHandler.h"
 #include "HardwareInputs.h"
+#include "BLEManager.h"
 
 // Global train data arrays (defined in TrainData.h)
 TrainConfig g_trainConfigs[MAX_TRAINS];
@@ -16,7 +17,7 @@ void setup() {
     Serial.begin(115200);
     delay(1000);
     Serial.println("\n\n=== Train2 Controller v" VERSION " ===");
-    Serial.println("Phase 1 Extended: Hardware Inputs & UI");
+    Serial.println("Phase 3: BLE Communication");
     Serial.println("Initializing...\n");
 
     // Initialize display
@@ -75,6 +76,19 @@ void setup() {
     }
     Serial.println("Train state data initialized!");
 
+    // Initialize BLE
+    Serial.println("About to initialize BLE...");
+    if (!BLEManager::begin()) {
+        Serial.println("WARNING: BLE initialization failed");
+    } else {
+        Serial.println("BLE initialized successfully");
+
+        // Start BLE task on Core 1
+        // This will handle auto-reconnect in the background
+        BLEManager::startBLETask();
+        Serial.println("BLE task will attempt to reconnect to configured trains in background");
+    }
+
     // Show main UI
     Serial.println("About to show main UI...");
     Display::showMainUI();
@@ -82,11 +96,12 @@ void setup() {
 
     Serial.println("\n=== Setup Complete ===");
     Serial.println("Hardware controls active:");
-    Serial.println("  - Speed potentiometers (GPIO 1, 2, 20)");
+    Serial.println("  - Speed potentiometers (GPIO 1, 2, 3)");
     Serial.println("  - Direction toggles (GPIO 42, 41, 40)");
-    Serial.println("  - Effect buttons (GPIO 39, 38, 37, 36, 35, 21)");
+    Serial.println("  - Effect buttons (GPIO 39, 38, 45, 19, 0, 21)");
     Serial.println("  - E-STOP (GPIO 47)");
-    Serial.println("Touch screen for configuration.");
+    Serial.println("Touch screen for train assignment and configuration.");
+    Serial.println("BLE task running on Core 1 for continuous transmission.");
 }
 
 void loop() {

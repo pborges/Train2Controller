@@ -339,11 +339,11 @@ All control inputs are located on the RIGHT side of the ESP32-S3 for convenient 
 **IMPORTANT**: All speed pots MUST use ADC1 channels. ADC2 does not work when BLE/WiFi is active on ESP32-S3.
 **Potentiometers MUST be connected to 3.3V** (NOT 5V). The ESP32-S3 ADC maximum input is 3.3V.
 
-| Control       | GPIO | ADC Channel | Side  | Notes                                   |
-|---------------|------|-------------|-------|-----------------------------------------|
-| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 175-255 speed          |
-| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 175-255 speed          |
-| Train 3 Speed | 3    | ADC1_CH2    | RIGHT | 0-3.3V mapped to 175-255 speed (UPDATED)|
+| Control       | GPIO | ADC Channel | Side  | Notes                          |
+|---------------|------|-------------|-------|--------------------------------|
+| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 175-255 speed |
+| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 175-255 speed |
+| Train 3 Speed | 3    | ADC1_CH2    | RIGHT | 0-3.3V mapped to 175-255 speed |
 
 #### Direction Control (Digital Inputs - Toggle Switches with Internal Pull-ups)
 
@@ -379,25 +379,25 @@ operation: any fault condition results in an emergency stop.
 
 ### ESP32-S3 Pin Layout
 
-| CONNECTIONS    | ESP LEFT | ESP RIGHT | CONNECTIONS        |
-|----------------|----------|-----------|--------------------|
-|                | 3.3V     | TX        |                    |
-|                | EN       | RX        |                    |
-|                | 4        | 1         | Train1_Speed (ADC) |
-|                | 5        | 2         | Train2_Speed (ADC) |
-| CTP_SDA        | 6        | 42        | Train1_Direction   |
-| CTP_SCL        | 7        | 41        | Train2_Direction   |
-| LCD_RST        | 8        | 40        | Train3_Direction   |
-| LCD_RS/DC      | 9        | 39        | Train1_Button1     |
-| LCD_CS         | 10       | 38        | Train1_Button2     |
-| SPI_MOSI       | 11       | 37        | PSRAM (reserved)   |
-| SPI_SCK        | 12       | 36        | PSRAM (reserved)   |
-| SPI_MISO       | 13       | 35        | PSRAM (reserved)   |
-| SD_CS          | 14       | 0         | Train3_Button1     |
-| LED_BL         | 15       | 45        | Train2_Button1     |
-| CTP_RST        | 16       | 48        |                    |
-| CTP_INT        | 17       | 47        | E-STOP (pull-down) |
-|                | 18       | 21        | Train3_Button2     |
-| Train3_Speed   | 3        | 20        |                    |
-|                | 46       | 19        | Train2_Button2     |
-| LCD_VCC        | 5V       | GND       | LCD_GND            |
+| CONNECTIONS  | ESP LEFT | ESP RIGHT | CONNECTIONS        |
+|--------------|----------|-----------|--------------------|
+|              | 3.3V     | TX        |                    |
+|              | EN       | RX        |                    |
+|              | 4        | 1         | Train1_Speed (ADC) |
+|              | 5        | 2         | Train2_Speed (ADC) |
+| CTP_SDA      | 6        | 42        | Train1_Direction   |
+| CTP_SCL      | 7        | 41        | Train2_Direction   |
+| LCD_RST      | 8        | 40        | Train3_Direction   |
+| LCD_RS/DC    | 9        | 39        | Train1_Button1     |
+| LCD_CS       | 10       | 38        | Train1_Button2     |
+| SPI_MOSI     | 11       | 37        | PSRAM (reserved)   |
+| SPI_SCK      | 12       | 36        | PSRAM (reserved)   |
+| SPI_MISO     | 13       | 35        | PSRAM (reserved)   |
+| SD_CS        | 14       | 0         | Train3_Button1     |
+| LED_BL       | 15       | 45        | Train2_Button1     |
+| CTP_RST      | 16       | 48        |                    |
+| CTP_INT      | 17       | 47        | E-STOP (pull-down) |
+|              | 18       | 21        | Train3_Button2     |
+| Train3_Speed | 3        | 20        |                    |
+|              | 46       | 19        | Train2_Button2     |
+| LCD_VCC      | 5V       | GND       | LCD_GND            |

@@ -1,6 +1,7 @@
 #include "TouchHandler.h"
 #include "Display.h"
 #include "Config.h"
+#include "BLEManager.h"
 
 #define BORDER_WIDTH 5
 #define TRAIN_SECTION_Y 65
@@ -185,10 +186,60 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
             {
                 int slotIndex = (int)region;
                 if (!g_trainConfigs[slotIndex].assigned) {
-                    // Show message that BLE is not implemented yet
-                    Display::showMessage("BLE Scan - Phase 2", TFT_YELLOW);
-                    delay(1500);
-                    Display::showMainUI();  // Redraw UI
+                    // Start BLE scan and show selection UI
+                    Serial.printf("Starting BLE scan for slot %d...\n", slotIndex);
+                    Display::showMessage("Scanning for trains...", TFT_YELLOW);
+
+                    // Perform BLE scan
+                    if (BLEManager::startScan()) {
+                        int resultCount = BLEManager::getScanResultCount();
+
+                        if (resultCount == 0) {
+                            Display::showMessage("No trains found", TFT_RED);
+                            delay(2000);
+                            Display::showMainUI();
+                        } else {
+                            // Show selection UI and get user choice
+                            int selectedIndex = showTrainSelectionUI(resultCount);
+
+                            if (selectedIndex >= 0) {
+                                // User selected a train
+                                ScanResult result = BLEManager::getScanResult(selectedIndex);
+                                Serial.printf("User selected: %s (%s)\n",
+                                    result.name.c_str(), result.address.c_str());
+
+                                // Connect to train
+                                Display::showMessage("Connecting...", TFT_CYAN);
+                                if (BLEManager::connectToTrain(slotIndex, result.address)) {
+                                    // Connection successful - update config
+                                    g_trainConfigs[slotIndex].assigned = true;
+                                    g_trainConfigs[slotIndex].address = result.address;
+                                    g_trainConfigs[slotIndex].name = result.name;
+
+                                    // Set default button configurations
+                                    g_trainConfigs[slotIndex].button1.label = "Horn";
+                                    g_trainConfigs[slotIndex].button1.command = 'H';
+                                    g_trainConfigs[slotIndex].button2.label = "Bell";
+                                    g_trainConfigs[slotIndex].button2.command = 'B';
+
+                                    // Save config
+                                    Config::saveConfig();
+
+                                    Display::showMessage("Connected!", TFT_GREEN);
+                                    delay(1000);
+                                } else {
+                                    Display::showMessage("Connection failed", TFT_RED);
+                                    delay(2000);
+                                }
+                            }
+
+                            Display::showMainUI();
+                        }
+                    } else {
+                        Display::showMessage("Scan failed", TFT_RED);
+                        delay(2000);
+                        Display::showMainUI();
+                    }
                 }
             }
             break;
@@ -216,6 +267,9 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
                 if (showUnassignConfirmation()) {
                     Serial.printf("Confirmed - Unassigning train %d\n", slotIndex);
 
+                    // Disconnect from BLE
+                    BLEManager::disconnectTrain(slotIndex);
+
                     // Unassign the train
                     g_trainConfigs[slotIndex].assigned = false;
                     g_trainConfigs[slotIndex].address = "";
@@ -242,4 +296,89 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
         default:
             break;
     }
+}
+
+int TouchHandler::showTrainSelectionUI(int resultCount) {
+    LGFX* tft = Display::getTFT();
+
+    // Clear screen and show train list
+    tft->fillScreen(TFT_BLACK);
+
+    // Draw title
+    tft->setTextColor(TFT_WHITE);
+    tft->setTextSize(2);
+    tft->setCursor(10, 10);
+    tft->println("Select Train:");
+
+    // Draw cancel button
+    int cancelButtonY = tft->height() - 50;
+    tft->fillRoundRect(10, cancelButtonY, 100, 40, 6, TFT_MAROON);
+    tft->setTextColor(TFT_WHITE);
+    tft->setTextSize(2);
+    tft->setCursor(20, cancelButtonY + 12);
+    tft->print("Cancel");
+
+    // Draw train list (max 5 visible)
+    int listY = 50;
+    int itemHeight = 50;
+    int maxVisible = 5;
+    int visibleCount = (resultCount > maxVisible) ? maxVisible : resultCount;
+
+    for (int i = 0; i < visibleCount; i++) {
+        ScanResult result = BLEManager::getScanResult(i);
+        int y = listY + (i * itemHeight);
+
+        // Draw item background
+        tft->fillRoundRect(10, y, tft->width() - 20, itemHeight - 5, 6, TFT_DARKGREY);
+
+        // Draw train name
+        tft->setTextColor(TFT_WHITE);
+        tft->setTextSize(2);
+        tft->setCursor(20, y + 5);
+        tft->println(result.name);
+
+        // Draw MAC address
+        tft->setTextColor(TFT_LIGHTGREY);
+        tft->setTextSize(1);
+        tft->setCursor(20, y + 28);
+        tft->printf("%s (RSSI: %d)", result.address.c_str(), result.rssi);
+    }
+
+    // Wait for touch input
+    bool waiting = true;
+    int selectedIndex = -1;
+
+    while (waiting) {
+        FT6336U::TouchPoint tp = touch.read();
+
+        if (tp.count > 0) {
+            // Check if touch is on cancel button
+            if (tp.x >= 10 && tp.x <= 110 &&
+                tp.y >= cancelButtonY && tp.y <= cancelButtonY + 40) {
+                selectedIndex = -1;
+                waiting = false;
+            }
+            // Check if touch is on a train item
+            else if (tp.x >= 10 && tp.x <= tft->width() - 10) {
+                for (int i = 0; i < visibleCount; i++) {
+                    int y = listY + (i * itemHeight);
+                    if (tp.y >= y && tp.y <= y + itemHeight - 5) {
+                        selectedIndex = i;
+                        waiting = false;
+                        break;
+                    }
+                }
+            }
+
+            // Debounce - wait for touch release
+            delay(200);
+            while (touch.read().count > 0) {
+                delay(10);
+            }
+        }
+
+        delay(10);
+    }
+
+    return selectedIndex;
 }

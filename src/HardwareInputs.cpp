@@ -121,10 +121,10 @@ void HardwareInputs::updateEStop() {
             Serial.println("*** EMERGENCY STOP ACTIVATED! ***");
 
             // Stop all trains (set speed to 0)
+            // BLE task will automatically transmit the updated state
             for (int i = 0; i < MAX_TRAINS; i++) {
                 if (g_trainConfigs[i].assigned) {
                     g_trainStates[i].speed = 0;
-                    // TODO: Send stop command via BLE when Phase 2 is implemented
                 }
             }
         } else {
@@ -168,7 +168,7 @@ void HardwareInputs::updateSpeedControls() {
             g_trainStates[i].speed = newSpeed;
             // Redraw this train's display
             Display::updateTrainSlot(i);
-            // TODO: Send BLE command in Phase 2
+            // BLE task automatically transmits updated state
         }
     }
 }
@@ -196,7 +196,7 @@ void HardwareInputs::updateDirectionControls() {
             Serial.printf("Train %d direction changed: %s\n", i + 1, newDirection == 'F' ? "Forward" : "Reverse");
             // Redraw this train's display
             Display::updateTrainSlot(i);
-            // TODO: Send BLE command in Phase 2
+            // BLE task automatically transmits updated state
         }
     }
 }
@@ -228,7 +228,7 @@ void HardwareInputs::updateEffectButtons() {
                          btn1Pressed ? "PRESSED" : "Released");
             // Redraw this train's display
             Display::updateTrainSlot(i);
-            // TODO: Send BLE command in Phase 2
+            // BLE task automatically transmits updated state
         }
 
         // Update button 2 state if changed
@@ -240,7 +240,7 @@ void HardwareInputs::updateEffectButtons() {
                          btn2Pressed ? "PRESSED" : "Released");
             // Redraw this train's display
             Display::updateTrainSlot(i);
-            // TODO: Send BLE command in Phase 2
+            // BLE task automatically transmits updated state
         }
     }
 }

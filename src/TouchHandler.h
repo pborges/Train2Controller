@@ -39,6 +39,7 @@ private:
     static TouchRegion mapCoordinateToRegion(uint16_t x, uint16_t y);
     static void handleRegionTouch(TouchRegion region);
     static bool showUnassignConfirmation();
+    static int showTrainSelectionUI(int resultCount);
 };
 
 #endif // TOUCHHANDLER_H

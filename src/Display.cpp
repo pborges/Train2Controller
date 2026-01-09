@@ -313,49 +313,64 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     tft.print("[2] ");
     tft.print(config.getButtonLabel(config.button2Command));
 
-    // Bottom buttons: Connect/Disconnect full width on top, Config/Unassign split on bottom
-    int connectButtonHeight = 50;  // Tall button for easier touch
-    int bottomButtonHeight = 50;   // Tall buttons for easier touch
-    int buttonWidth = (width - 15) / 2;  // Two buttons with gap for bottom row
-    int buttonGap = 5;
-    int topButtonY = y + height - connectButtonHeight - bottomButtonHeight - 10;
+    // Bottom buttons: Connect/Disconnect (2/3 width) and Unassign trash icon (1/3 width)
+    int bottomButtonHeight = 50;   // Tall button for easier touch
     int bottomButtonY = y + height - bottomButtonHeight - 5;
+    int connectButtonWidth = ((width - 15) * 2) / 3;  // 2/3 of available width
+    int unassignButtonWidth = (width - 15) - connectButtonWidth;  // Remaining 1/3
 
-    // Connect/Disconnect button (top row, full width)
-    int fullButtonWidth = width - 10;  // Full width minus margins
+    // Connect/Disconnect button (left 2/3)
     if (state.connected) {
-        // Disconnect button (red, full width)
-        tft.fillRoundRect(x + 5, topButtonY, fullButtonWidth, connectButtonHeight, 4, TFT_MAROON);
-        tft.setTextSize(2);
+        // Disconnect button (red)
+        tft.fillRoundRect(x + 5, bottomButtonY, connectButtonWidth, bottomButtonHeight, 4, TFT_MAROON);
+        tft.setTextSize(1);
         tft.setTextColor(TFT_WHITE);
-        // "Disconnect" = 10 chars * 12px = 120px wide at text size 2
-        tft.setCursor(x + 5 + (fullButtonWidth / 2) - 60, topButtonY + 18);
+        // "Disconnect" = 10 chars * 6px = 60px wide at text size 1
+        tft.setCursor(x + 5 + (connectButtonWidth / 2) - 30, bottomButtonY + 21);
         tft.print("Disconnect");
     } else {
-        // Connect button (green, full width)
-        tft.fillRoundRect(x + 5, topButtonY, fullButtonWidth, connectButtonHeight, 4, TFT_DARKGREEN);
-        tft.setTextSize(2);
+        // Connect button (green)
+        tft.fillRoundRect(x + 5, bottomButtonY, connectButtonWidth, bottomButtonHeight, 4, TFT_DARKGREEN);
+        tft.setTextSize(1);
         tft.setTextColor(TFT_WHITE);
-        // "Connect" = 7 chars * 12px = 84px wide at text size 2
-        tft.setCursor(x + 5 + (fullButtonWidth / 2) - 42, topButtonY + 18);
+        // "Connect" = 7 chars * 6px = 42px wide at text size 1
+        tft.setCursor(x + 5 + (connectButtonWidth / 2) - 21, bottomButtonY + 21);
         tft.print("Connect");
     }
 
-    // Config button (bottom left)
-    tft.fillRoundRect(x + 5, bottomButtonY, buttonWidth, bottomButtonHeight, 4, COLOR_CONFIG_BUTTON);
-    tft.setTextSize(1);
-    tft.setTextColor(TFT_WHITE);
-    // "Config" = 6 chars * 6px = 36px wide at text size 1
-    tft.setCursor(x + 5 + (buttonWidth / 2) - 18, bottomButtonY + 21);
-    tft.print("Config");
+    // Unassign button with trash can icon (right 1/3)
+    int unassignButtonX = x + 10 + connectButtonWidth;
+    tft.fillRoundRect(unassignButtonX, bottomButtonY, unassignButtonWidth, bottomButtonHeight, 4, COLOR_UNASSIGN_BUTTON);
 
-    // Unassign button (bottom right)
-    tft.fillRoundRect(x + 10 + buttonWidth, bottomButtonY, buttonWidth, bottomButtonHeight, 4, COLOR_UNASSIGN_BUTTON);
-    tft.setTextSize(1);
-    tft.setTextColor(TFT_WHITE);
-    // "Unassign" = 8 chars * 6px = 48px wide at text size 1
-    tft.setCursor(x + 10 + buttonWidth + (buttonWidth / 2) - 24, bottomButtonY + 21);
-    tft.print("Unassign");
+    // Draw trash can icon (centered in button)
+    int iconCenterX = unassignButtonX + (unassignButtonWidth / 2);
+    int iconCenterY = bottomButtonY + (bottomButtonHeight / 2);
+
+    // Trash can body (rectangle)
+    int canWidth = 16;
+    int canHeight = 20;
+    int canX = iconCenterX - (canWidth / 2);
+    int canY = iconCenterY - (canHeight / 2) + 3;
+    tft.fillRect(canX, canY, canWidth, canHeight, TFT_WHITE);
+
+    // Trash can lid (wider rectangle on top)
+    int lidWidth = 20;
+    int lidHeight = 3;
+    int lidX = iconCenterX - (lidWidth / 2);
+    int lidY = canY - lidHeight - 1;
+    tft.fillRect(lidX, lidY, lidWidth, lidHeight, TFT_WHITE);
+
+    // Lid handle (small rectangle on top of lid)
+    int handleWidth = 8;
+    int handleHeight = 2;
+    int handleX = iconCenterX - (handleWidth / 2);
+    int handleY = lidY - handleHeight - 1;
+    tft.fillRect(handleX, handleY, handleWidth, handleHeight, TFT_WHITE);
+
+    // Vertical lines inside can (to show it's hollow)
+    tft.drawFastVLine(canX + 4, canY + 2, canHeight - 4, TFT_MAROON);
+    tft.drawFastVLine(canX + 8, canY + 2, canHeight - 4, TFT_MAROON);
+    tft.drawFastVLine(canX + 12, canY + 2, canHeight - 4, TFT_MAROON);
 }
 
 void Display::drawDividers() {

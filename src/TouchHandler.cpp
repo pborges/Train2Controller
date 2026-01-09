@@ -70,39 +70,27 @@ TouchRegion TouchHandler::mapCoordinateToRegion(uint16_t x, uint16_t y) {
     int column = adjustedX / columnWidth;
 
     if (column >= 0 && column < MAX_TRAINS) {
-        // Check if touch is in button area (bottom 110px: 50px + 50px + spacing)
+        // Check if touch is in button area (bottom 55px: single row of buttons)
         int trainSectionHeight = 320 - TRAIN_SECTION_Y - BORDER_WIDTH;
-        int connectButtonHeight = 50;
         int bottomButtonHeight = 50;
-        int buttonAreaY = TRAIN_SECTION_Y + trainSectionHeight - connectButtonHeight - bottomButtonHeight - 10;
-        int topButtonY = buttonAreaY;
         int bottomButtonY = TRAIN_SECTION_Y + trainSectionHeight - bottomButtonHeight - 5;
 
-        if (y >= buttonAreaY) {
+        if (y >= bottomButtonY && y < bottomButtonY + bottomButtonHeight) {
             // Touch is in button area - determine which button
             int columnX = BORDER_WIDTH + (column * columnWidth);
             int relativeX = x - columnX;
-            int buttonWidth = (columnWidth - 15) / 2;
+            int connectButtonWidth = ((columnWidth - 15) * 2) / 3;  // 2/3 of available width
+            int unassignButtonWidth = (columnWidth - 15) - connectButtonWidth;  // Remaining 1/3
 
             // Check if assigned before returning button regions
             if (g_trainConfigs[column].assigned) {
-                // Top row (Connect/Disconnect - full width)
-                if (y >= topButtonY && y < topButtonY + connectButtonHeight) {
-                    // Full width button
-                    if (relativeX >= 5 && relativeX <= columnWidth - 5) {
-                        // Connect/Disconnect button (full width)
-                        return (TouchRegion)(REGION_TRAIN1_CONNECT + (column * 3));
-                    }
+                // Connect/Disconnect button (left 2/3)
+                if (relativeX >= 5 && relativeX <= 5 + connectButtonWidth) {
+                    return (TouchRegion)(REGION_TRAIN1_CONNECT + (column * 3));
                 }
-                // Bottom row (Config/Unassign - split width)
-                else if (y >= bottomButtonY && y < bottomButtonY + bottomButtonHeight) {
-                    if (relativeX >= 5 && relativeX <= 5 + buttonWidth) {
-                        // Config button (left)
-                        return (TouchRegion)(REGION_TRAIN1_CONFIG + (column * 3));
-                    } else if (relativeX >= 10 + buttonWidth && relativeX <= 10 + buttonWidth * 2) {
-                        // Unassign button (right)
-                        return (TouchRegion)(REGION_TRAIN1_UNASSIGN + (column * 3));
-                    }
+                // Unassign button (right 1/3)
+                else if (relativeX >= 10 + connectButtonWidth && relativeX <= 10 + connectButtonWidth + unassignButtonWidth) {
+                    return (TouchRegion)(REGION_TRAIN1_UNASSIGN + (column * 3));
                 }
             }
         }

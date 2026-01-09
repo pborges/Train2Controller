@@ -13,10 +13,10 @@ configuration.
 
 Each of the three locomotive control channels includes the following components:
 
-- **10kΩ Slider Potentiometer** - Analog speed control mapped to protocol speed values (175-255)
+- **10kΩ Slider Potentiometer** - Analog speed control mapped to protocol speed values (0-99)
 - **Direction Toggle Switch** - Binary direction control (Forward/Reverse)
-- **Momentary Push Button 1** - User-programmable function (default: horn/sound effect trigger)
-- **Momentary Push Button 2** - User-programmable function (default: auxiliary control)
+- **Momentary Push Button 1** - User-programmable function (default: sound effect 1)
+- **Momentary Push Button 2** - User-programmable function (default: sound effect 2)
 
 ### Shared Controller Components
 
@@ -59,10 +59,10 @@ The bottom section is divided into three equal vertical columns, one per locomot
     - **BLE Connection Status** - Colored background bar behind name:
         - **Dark green**: BLE connected
         - **Dark red/maroon**: Disconnected or not yet connected
-- **Current Speed** - Numeric speed value (000-255)
+- **Current Speed** - Numeric speed value (0-100)
 - **Direction Indicator** - Forward (FWD) or Reverse (REV)
-- **Button 1 Label and Status** - Configurable label (default: "Horn")
-- **Button 2 Label and Status** - Configurable label (default: "Aux")
+- **Button 1 Label and Status** - Label derived from command code (e.g., "Horn" for "S1")
+- **Button 2 Label and Status** - Label derived from command code (e.g., "Whistle" for "S2")
 
 Unassigned slots display "Not Assigned" placeholder text.
 When Not assigned, pressing the slot will scan for a nearby locomotive and assign it to the slot.
@@ -138,61 +138,86 @@ outputs. This feature is active only for BLE connections and does not apply to s
 The following preprocessor definitions allow adjustment of operational parameters without code modification:
 
 ```c
-#define SPEED_MIN 175    // Minimum speed value (potentiometer lower limit)
-#define SPEED_MAX 255    // Maximum speed value (potentiometer upper limit)
+#define SPEED_MIN 0      // Minimum speed value (potentiometer lower limit)
+#define SPEED_MAX 99     // Maximum speed value (potentiometer upper limit)
 #define VERSION "2.0"    // Controller firmware version string
 ```
 
-**Note:** Potentiometer readings are linearly mapped to the `SPEED_MIN` to `SPEED_MAX` range. Adjust these values to
-change speed response characteristics.
+**Note:** Potentiometer readings are linearly mapped to the `SPEED_MIN` to `SPEED_MAX` range (0-99). The UI displays speed as 0-100 for user convenience (99 internal = 100 displayed).
 
 ### Command Packet Format
 
-Each command packet consists of 5 ASCII characters followed by a newline delimiter (`\n`):
+Each command packet consists of 7 ASCII characters followed by a newline delimiter (`\n`):
 
 | Position | Character Count | Field      | Description                                     |
 |----------|-----------------|------------|-------------------------------------------------|
 | 1        | 1               | Direction  | Motor direction: `F` (Forward) or `R` (Reverse) |
-| 2-4      | 3               | Speed      | Motor speed as 3-digit ASCII decimal (000-255)  |
-| 5        | 1               | Aux 1      | Aux 1 function                                  |
-| 6        | 1               | Aux 2      | Aux 2 function                                  |
-| 7        | 1               | Terminator | Newline character (`\n`)                        |
+| 2-3      | 2               | Speed      | Motor speed as 2-digit ASCII decimal (00-99)    |
+| 4-5      | 2               | Aux 1      | Aux 1 function (Type + Index, or `__` if none)  |
+| 6-7      | 2               | Aux 2      | Aux 2 function (Type + Index, or `__` if none)  |
+| 8        | 1               | Terminator | Newline character (`\n`)                        |
+
+**Total packet size:** 8 bytes (7 characters + newline)
 
 #### Example Packets
 
-- `F175H_\n` - Forward at speed 175 with horn active and no aux 2 function
-- `R200__\n` - Reverse at speed 200 with no aux 1 or 2 functions
-- `F000__\n` - Forward direction, stopped (speed 000), no aux 1 or two functions
+- `F99S1__\n` - Forward at speed 99 with sound 1 active (horn) and no aux 2 function
+- `R50__S2\n` - Reverse at speed 50 with no aux 1 function and sound 2 active (whistle)
+- `F00____\n` - Forward direction, stopped (speed 00), no aux functions active
+- `F75S1S2\n` - Forward at speed 75 with both sound 1 and sound 2 active simultaneously
 
-**Note:** This controller implementation transmits speed values in the range 175-255 during normal operation, or 000
-when stopped (via E-STOP or zero potentiometer position).
+**Note:** This controller implementation transmits speed values in the range 0-99. The UI displays speed as 0-100 for user readability (internal value 99 = displayed value 100).
 
 ### Aux Functions
 
-| Aux Function | Description |
-|--------------|-------------|
-| _            | None        |
-| H            | Sound Horn  |
+Each aux function consists of two characters:
+1. **Function Type** (first character)
+2. **Function Index** (second character - ASCII '1' through '9')
+
+#### Function Types
+
+| Type Code | Description | Index Range | Example |
+|-----------|-------------|-------------|---------|
+| `S`       | Sound       | 1-9         | `S1` = Sound 1 (e.g., Horn), `S2` = Sound 2 (e.g., Whistle) |
+| `F`       | Function    | 1-9         | `F1` = Function 1, `F2` = Function 2 (future use) |
+| `__`      | None        | N/A         | Two underscores indicate no function active |
+
+#### Sound Functions
+
+The specific sounds available depend on your locomotive firmware. Common sound assignments:
+
+| Code | Common Assignment |
+|------|-------------------|
+| `S1` | Horn              |
+| `S2` | Whistle           |
+| `S3` | Bell              |
+| `S4` | Brake squeal      |
+| `S5` | Coupling          |
+| `S6-S9` | User-defined  |
+
+#### Physical Functions
+
+Physical functions are not yet defined in the current protocol but are reserved for future use (e.g., lights, couplers, smoke).
 
 **Custom Aux Function Mapping:**
 
-Additional aux function codes can be defined in your locomotive firmware and mapped to controller buttons via the YAML
-configuration file. Each button can be configured with any single-character command code that your locomotive supports.
+Aux functions are defined in your locomotive firmware and mapped to controller buttons via the YAML configuration file. Each train can have its own list of available sounds and functions, with buttons mapped to specific commands.
 
 **Example:**
 
 ```yaml
-button1:
-  label: "Air Horn"
-  command: "A"  # Custom code 'A' for air horn
-button2:
-  label: "Crossing"
-  command: "X"  # Custom code 'X' for crossing signal
+trains:
+  - address: "AA:BB:CC:DD:EE:FF"
+    name: "Express Locomotive"
+    sounds:
+      - "Horn"      # Index 1 - button command "S1"
+      - "Whistle"   # Index 2 - button command "S2"
+    functions: []   # No physical functions defined yet
+    button1: "S1"   # Mapped to "Horn"
+    button2: "S2"   # Mapped to "Whistle"
 ```
 
-The command character is transmitted directly in the protocol packet, allowing full customization of button
-functionality
-without firmware changes to the controller.
+The command code (e.g., `S1`) is transmitted directly in the protocol packet. Button labels are derived from the command by parsing the type and index, then looking up the description in the `sounds` or `functions` list.
 
 ## Configuration File
 
@@ -211,41 +236,47 @@ trains:
   # Train Slot 1
   - address: "AA:BB:CC:DD:EE:FF"
     name: "Express Locomotive"
-    button1:
-      label: "Horn"
-      command: "H"
-    button2:
-      label: "Whistle"
-      command: "W"
+    sounds:
+      - "Horn"      # Index 1 (S1)
+      - "Whistle"   # Index 2 (S2)
+      - "Bell"      # Index 3 (S3)
+    functions: []   # No physical functions yet
+    button1: "S1"   # Sound 1 (Horn)
+    button2: "S2"   # Sound 2 (Whistle)
 
   # Train Slot 2
   - address: "11:22:33:44:55:66"
     name: "Freight Engine"
-    button1:
-      label: "Whistle"
-      command: "W"
-    button2:
-      label: "Horn"
-      command: "H"
+    sounds:
+      - "Air Horn"  # Index 1 (S1)
+      - "Bell"      # Index 2 (S2)
+    functions: []
+    button1: "S2"   # Sound 2 (Bell)
+    button2: "S1"   # Sound 1 (Air Horn)
 
   # Train Slot 3
   - address: "99:88:77:66:55:44"
     name: "Passenger Train"
-    button1:
-      label: "Horn"
-      command: "H"
-    button2:
-      label: "Aux"
-      command: "A"
+    sounds:
+      - "Horn"      # Index 1 (S1)
+      - "Whistle"   # Index 2 (S2)
+      - "Bell"      # Index 3 (S3)
+      - "Brake"     # Index 4 (S4)
+    functions: []
+    button1: "S1"   # Sound 1 (Horn)
+    button2: "S3"   # Sound 3 (Bell)
 ```
 
 ### Field Descriptions
 
 - **address** - Bluetooth MAC address of the train (discovered via BLE scan)
 - **name** - Custom name displayed on screen (max ~15 characters recommended)
-- **button1/button2** - Button configuration with two sub-fields:
-    - **label** - Display name shown on screen (e.g., "Horn", "Whistle")
-    - **command** - Single character sent in protocol packet (e.g., "H", "B")
+- **sounds** - List of sound effect names available on this locomotive (in order, starting at index 1)
+- **functions** - List of physical function names available on this locomotive (in order, starting at index 1)
+- **button1/button2** - Two-character command code sent when button is pressed (e.g., "S1", "S2", "F1")
+    - Button labels are automatically derived by parsing the command code and looking up the description in the `sounds` or `functions` list
+    - Example: Command "S1" → Type='S' (Sound), Index=1 → Label=sounds[0] → "Horn"
+    - Example: Command "F2" → Type='F' (Function), Index=2 → Label=functions[1] → (function name)
 
 ### YAML Format Notes
 
@@ -336,11 +367,11 @@ All control inputs are located on the RIGHT side of the ESP32-S3 for convenient 
 **IMPORTANT**: All speed pots MUST use ADC1 channels. ADC2 does not work when BLE/WiFi is active on ESP32-S3.
 **Potentiometers MUST be connected to 3.3V** (NOT 5V). The ESP32-S3 ADC maximum input is 3.3V.
 
-| Control       | GPIO | ADC Channel | Side  | Notes                          |
-|---------------|------|-------------|-------|--------------------------------|
-| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 175-255 speed |
-| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 175-255 speed |
-| Train 3 Speed | 3    | ADC1_CH2    | RIGHT | 0-3.3V mapped to 175-255 speed |
+| Control       | GPIO | ADC Channel | Side  | Notes                        |
+|---------------|------|-------------|-------|------------------------------|
+| Train 1 Speed | 1    | ADC1_CH0    | RIGHT | 0-3.3V mapped to 0-99 speed  |
+| Train 2 Speed | 2    | ADC1_CH1    | RIGHT | 0-3.3V mapped to 0-99 speed  |
+| Train 3 Speed | 3    | ADC1_CH2    | RIGHT | 0-3.3V mapped to 0-99 speed  |
 
 #### Direction Control (Digital Inputs - Toggle Switches with Internal Pull-ups)
 

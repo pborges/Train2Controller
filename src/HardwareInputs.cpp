@@ -155,7 +155,7 @@ void HardwareInputs::updateSpeedControls() {
         // Read ADC value (0-4095)
         uint16_t adcValue = analogRead(speedPins[i]);
 
-        // Map to speed range (175-255) or 0 if E-STOP active
+        // Map to speed range (0-99) or 0 if E-STOP active
         uint8_t newSpeed;
         if (g_eStopActive) {
             newSpeed = 0;
@@ -224,7 +224,7 @@ void HardwareInputs::updateEffectButtons() {
             lastButtonStates[i][0] = btn1Pressed;
             g_trainStates[i].button1Active = btn1Pressed;
             Serial.printf("Train %d Button 1 (%s): %s\n",
-                         i + 1, g_trainConfigs[i].button1.label.c_str(),
+                         i + 1, g_trainConfigs[i].getButtonLabel(g_trainConfigs[i].button1Command).c_str(),
                          btn1Pressed ? "PRESSED" : "Released");
             // Redraw this train's display
             Display::updateTrainSlot(i);
@@ -236,7 +236,7 @@ void HardwareInputs::updateEffectButtons() {
             lastButtonStates[i][1] = btn2Pressed;
             g_trainStates[i].button2Active = btn2Pressed;
             Serial.printf("Train %d Button 2 (%s): %s\n",
-                         i + 1, g_trainConfigs[i].button2.label.c_str(),
+                         i + 1, g_trainConfigs[i].getButtonLabel(g_trainConfigs[i].button2Command).c_str(),
                          btn2Pressed ? "PRESSED" : "Released");
             // Redraw this train's display
             Display::updateTrainSlot(i);
@@ -246,19 +246,18 @@ void HardwareInputs::updateEffectButtons() {
 }
 
 uint8_t HardwareInputs::mapSpeedFromADC(uint16_t adcValue) {
-    // Map ADC value (0-4095) to speed range (175-255)
-    // INVERTED: slider up (high voltage) = 255, slider down (low voltage) = 175
-    // With deadband at top for "stop"
-    const uint16_t DEADBAND = 100;  // ADC values above this threshold = speed 0
+    // Map ADC value (0-4095) to speed range (0-99)
+    // INVERTED: slider up (low voltage, ADC 0) = 99 (full speed)
+    //           slider down (high voltage, ADC ~4094) = 1 (slow)
+    //           slider at bottom (ADC 4095) = 0 (stop/deadband)
 
-    if (adcValue > (ADC_MAX - DEADBAND)) {
-        return 0;  // Stopped (slider all the way up past deadband)
+    // Deadband at very bottom (high ADC values)
+    if (adcValue >= 4095) {
+        return 0;  // Stopped (slider all the way down)
     }
 
-    // Map remaining range to 175-255 (inverted: high ADC = low speed)
-    uint16_t adjustedMax = ADC_MAX - DEADBAND;
-
-    uint8_t speed = map(adcValue, 0, adjustedMax, SPEED_MAX, SPEED_MIN);
+    // Map 0-4094 to 99-1 (inverted: low ADC = high speed)
+    uint8_t speed = map(adcValue, 0, 4094, 99, 1);
 
     return speed;
 }

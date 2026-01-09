@@ -1,30 +1,33 @@
 trains:
   # Train Slot 1
   - address: "AA:BB:CC:DD:EE:FF"
-    name: "Train 1"
-    button1:
-      label: "Horn"
-      command: "H"
-    button2:
-      label: "Whistle"
-      command: "W"
+    name: "Express Locomotive"
+    sounds:
+      - "Horn"      # Index 1 (S1)
+      - "Whistle"   # Index 2 (S2)
+      - "Bell"      # Index 3 (S3)
+    functions: []   # No physical functions yet
+    button1: "S1"   # Sound 1 (Horn)
+    button2: "S2"   # Sound 2 (Whistle)
 
   # Train Slot 2
   - address: "11:22:33:44:55:66"
-    name: "Train 2"
-    button1:
-      label: "Horn"
-      command: "H"
-    button2:
-      label: "Whistle"
-      command: "W"
+    name: "Freight Engine"
+    sounds:
+      - "Air Horn"  # Index 1 (S1)
+      - "Bell"      # Index 2 (S2)
+    functions: []
+    button1: "S2"   # Sound 2 (Bell)
+    button2: "S1"   # Sound 1 (Air Horn)
 
   # Train Slot 3
-  - address: "11:22:33:44:55:66"
-    name: "Train 3"
-    button1:
-      label: "Horn"
-      command: "H"
-    button2:
-      label: "Whistle"
-      command: "W"
+  - address: "99:88:77:66:55:44"
+    name: "Passenger Train"
+    sounds:
+      - "Horn"      # Index 1 (S1)
+      - "Whistle"   # Index 2 (S2)
+      - "Bell"      # Index 3 (S3)
+      - "Brake"     # Index 4 (S4)
+    functions: []
+    button1: "S1"   # Sound 1 (Horn)
+    button2: "S3"   # Sound 3 (Bell)

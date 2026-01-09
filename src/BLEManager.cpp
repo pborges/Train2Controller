@@ -272,21 +272,26 @@ void BLEManager::buildCommandPacket(int slotIndex, char* buffer) {
     TrainState& state = g_trainStates[slotIndex];
     TrainConfig& config = g_trainConfigs[slotIndex];
 
-    // Build packet: [Direction][Speed:3][Aux1][Aux2]\n
-    // Example: F255H_\n (Forward, speed 255, horn on aux1, nothing on aux2)
+    // Build packet: [Direction][Speed:2][Aux1:2][Aux2:2]\n
+    // Example: F99S1__\n (Forward, speed 99, sound 1 on aux1, nothing on aux2)
 
     char direction = state.direction;
     uint8_t speed = state.speed;
-    char aux1 = state.button1Active ? config.button1.command : '_';
-    char aux2 = state.button2Active ? config.button2.command : '_';
 
-    // Format: D###AA\n (7 characters including newline)
-    sprintf(buffer, "%c%03d%c%c\n", direction, speed, aux1, aux2);
+    // Get aux function commands (2 characters each, or "__" if inactive)
+    String aux1 = state.button1Active ? config.button1Command : "__";
+    String aux2 = state.button2Active ? config.button2Command : "__";
 
-    DEBUG_PRINTF("[BLE] Slot %d: Built packet - Dir=%c Speed=%d Aux1=%c Aux2=%c | Raw: '%s' (hex: %02X %02X %02X %02X %02X %02X %02X)\n",
-        slotIndex, direction, speed, aux1, aux2, buffer,
-        (uint8_t)buffer[0], (uint8_t)buffer[1], (uint8_t)buffer[2],
-        (uint8_t)buffer[3], (uint8_t)buffer[4], (uint8_t)buffer[5], (uint8_t)buffer[6]);
+    // Ensure aux commands are exactly 2 characters
+    if (aux1.length() != 2) aux1 = "__";
+    if (aux2.length() != 2) aux2 = "__";
+
+    // Format: D##AAAA\n (8 characters including newline)
+    // Speed is 2 digits (00-99), each aux is 2 characters
+    sprintf(buffer, "%c%02d%s%s\n", direction, speed, aux1.c_str(), aux2.c_str());
+
+    DEBUG_PRINTF("[BLE] Slot %d: Built packet - Dir=%c Speed=%d Aux1=%s Aux2=%s | Raw: '%s'\n",
+        slotIndex, direction, speed, aux1.c_str(), aux2.c_str(), buffer);
 }
 
 void BLEManager::transmitToTrain(int slotIndex) {
@@ -308,7 +313,7 @@ void BLEManager::transmitToTrain(int slotIndex) {
     }
 
     // Build command packet
-    char packet[8];  // 7 bytes + null terminator
+    char packet[9];  // 8 bytes + null terminator
     buildCommandPacket(slotIndex, packet);
 
     // Transmit to train
@@ -316,7 +321,7 @@ void BLEManager::transmitToTrain(int slotIndex) {
         DEBUG_PRINTF("[BLE TX] Slot %d: Sending to %s...\n", slotIndex,
             g_trainConfigs[slotIndex].address.c_str());
 
-        connections[slotIndex].rxCharacteristic->writeValue((uint8_t*)packet, 7);  // 7 bytes including newline
+        connections[slotIndex].rxCharacteristic->writeValue((uint8_t*)packet, 8);  // 8 bytes including newline
         connections[slotIndex].lastTransmit = millis();
         connections[slotIndex].lastSuccessfulTransmit = millis();
         connections[slotIndex].failedTransmitCount = 0;
@@ -352,11 +357,11 @@ void BLEManager::transmitAllTrains() {
 void BLEManager::bleTask(void* parameter) {
     Serial.println("BLE task running on Core 1 - transmit only mode");
 
-    const TickType_t transmitInterval = pdMS_TO_TICKS(100);  // 100ms = 10Hz
+    const TickType_t transmitInterval = pdMS_TO_TICKS(20);  // 20ms = 50Hz
     TickType_t lastWakeTime = xTaskGetTickCount();
 
     while (true) {
-        // Transmit commands to all connected trains at 10Hz
+        // Transmit commands to all connected trains at 50Hz
         transmitAllTrains();
 
         // Wait for next interval

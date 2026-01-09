@@ -64,12 +64,27 @@ bool Config::saveConfig() {
             // Assigned slot - save full config
             yaml += "  - address: \"" + g_trainConfigs[i].address + "\"\n";
             yaml += "    name: \"" + g_trainConfigs[i].name + "\"\n";
-            yaml += "    button1:\n";
-            yaml += "      label: \"" + g_trainConfigs[i].button1.label + "\"\n";
-            yaml += "      command: \"" + String(g_trainConfigs[i].button1.command) + "\"\n";
-            yaml += "    button2:\n";
-            yaml += "      label: \"" + g_trainConfigs[i].button2.label + "\"\n";
-            yaml += "      command: \"" + String(g_trainConfigs[i].button2.command) + "\"\n";
+
+            // Save sounds list
+            yaml += "    sounds:\n";
+            for (int j = 0; j < g_trainConfigs[i].soundCount; j++) {
+                yaml += "      - \"" + g_trainConfigs[i].sounds[j] + "\"\n";
+            }
+
+            // Save functions list
+            yaml += "    functions:";
+            if (g_trainConfigs[i].functionCount == 0) {
+                yaml += " []\n";
+            } else {
+                yaml += "\n";
+                for (int j = 0; j < g_trainConfigs[i].functionCount; j++) {
+                    yaml += "      - \"" + g_trainConfigs[i].functions[j] + "\"\n";
+                }
+            }
+
+            // Save button commands (simple string values)
+            yaml += "    button1: \"" + g_trainConfigs[i].button1Command + "\"\n";
+            yaml += "    button2: \"" + g_trainConfigs[i].button2Command + "\"\n";
         } else {
             // Unassigned slot - save empty address to maintain position
             yaml += "  - address: \"\"\n";
@@ -85,6 +100,7 @@ bool Config::parseYAML(const String& content) {
 
     int trainIndex = -1;
     String currentSection = "";
+    int indentLevel = 0;
 
     // Split content into lines
     int lineStart = 0;
@@ -93,6 +109,12 @@ bool Config::parseYAML(const String& content) {
             String line = content.substring(lineStart, i);
             lineStart = i + 1;
 
+            // Count leading spaces for indent level
+            int spaces = 0;
+            while (spaces < line.length() && line[spaces] == ' ') {
+                spaces++;
+            }
+
             line = trim(line);
 
             // Skip empty lines and comments
@@ -100,11 +122,15 @@ bool Config::parseYAML(const String& content) {
                 continue;
             }
 
-            // Check for train entry start (line starts with "- ")
-            if (line.startsWith("- ")) {
+            // Check for train entry start (2 spaces + "- ")
+            if (spaces == 2 && line.startsWith("- ")) {
                 trainIndex++;
                 if (trainIndex >= MAX_TRAINS) break;
                 currentSection = "train";
+
+                // Reset sound/function counters
+                g_trainConfigs[trainIndex].soundCount = 0;
+                g_trainConfigs[trainIndex].functionCount = 0;
 
                 // Parse the "- address:" line if it's on same line
                 String key, value;
@@ -121,7 +147,29 @@ bool Config::parseYAML(const String& content) {
                 continue;
             }
 
-            // Parse key-value pairs
+            // Check for list items in sounds/functions (6 spaces + "- ")
+            if (spaces == 6 && line.startsWith("- ")) {
+                String item = line.substring(2); // Remove "- "
+                // Remove quotes
+                if (item.length() >= 2 && item[0] == '"' && item[item.length() - 1] == '"') {
+                    item = item.substring(1, item.length() - 1);
+                }
+
+                if (currentSection == "sounds" && trainIndex >= 0 && trainIndex < MAX_TRAINS) {
+                    if (g_trainConfigs[trainIndex].soundCount < MAX_SOUNDS) {
+                        g_trainConfigs[trainIndex].sounds[g_trainConfigs[trainIndex].soundCount++] = item;
+                        Serial.printf("  Sound %d: %s\n", g_trainConfigs[trainIndex].soundCount, item.c_str());
+                    }
+                } else if (currentSection == "functions" && trainIndex >= 0 && trainIndex < MAX_TRAINS) {
+                    if (g_trainConfigs[trainIndex].functionCount < MAX_FUNCTIONS) {
+                        g_trainConfigs[trainIndex].functions[g_trainConfigs[trainIndex].functionCount++] = item;
+                        Serial.printf("  Function %d: %s\n", g_trainConfigs[trainIndex].functionCount, item.c_str());
+                    }
+                }
+                continue;
+            }
+
+            // Parse key-value pairs (4 spaces indent for train properties)
             String key, value;
             if (parseLine(line, key, value)) {
                 if (trainIndex >= 0 && trainIndex < MAX_TRAINS) {
@@ -131,24 +179,24 @@ bool Config::parseYAML(const String& content) {
                         g_trainConfigs[trainIndex].assigned = (value.length() > 0);
                     } else if (key == "name") {
                         g_trainConfigs[trainIndex].name = value;
+                    } else if (key == "sounds") {
+                        currentSection = "sounds";
+                        // Handle empty array: sounds: []
+                        if (value == "[]") {
+                            g_trainConfigs[trainIndex].soundCount = 0;
+                        }
+                    } else if (key == "functions") {
+                        currentSection = "functions";
+                        // Handle empty array: functions: []
+                        if (value == "[]") {
+                            g_trainConfigs[trainIndex].functionCount = 0;
+                        }
                     } else if (key == "button1") {
-                        currentSection = "button1";
+                        g_trainConfigs[trainIndex].button1Command = value;
+                        Serial.printf("  Button1 command: %s\n", value.c_str());
                     } else if (key == "button2") {
-                        currentSection = "button2";
-                    } else if (key == "label") {
-                        if (currentSection == "button1") {
-                            g_trainConfigs[trainIndex].button1.label = value;
-                        } else if (currentSection == "button2") {
-                            g_trainConfigs[trainIndex].button2.label = value;
-                        }
-                    } else if (key == "command") {
-                        if (value.length() > 0) {
-                            if (currentSection == "button1") {
-                                g_trainConfigs[trainIndex].button1.command = value[0];
-                            } else if (currentSection == "button2") {
-                                g_trainConfigs[trainIndex].button2.command = value[0];
-                            }
-                        }
+                        g_trainConfigs[trainIndex].button2Command = value;
+                        Serial.printf("  Button2 command: %s\n", value.c_str());
                     }
                 }
             }

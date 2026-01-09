@@ -231,11 +231,15 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
                                     g_trainConfigs[slotIndex].address = result.address;
                                     g_trainConfigs[slotIndex].name = result.name;
 
-                                    // Set default button configurations
-                                    g_trainConfigs[slotIndex].button1.label = "Horn";
-                                    g_trainConfigs[slotIndex].button1.command = 'H';
-                                    g_trainConfigs[slotIndex].button2.label = "Whistle";
-                                    g_trainConfigs[slotIndex].button2.command = 'W';
+                                    // Set default sounds and functions
+                                    g_trainConfigs[slotIndex].sounds[0] = "Horn";
+                                    g_trainConfigs[slotIndex].sounds[1] = "Whistle";
+                                    g_trainConfigs[slotIndex].soundCount = 2;
+                                    g_trainConfigs[slotIndex].functionCount = 0;
+
+                                    // Set default button commands
+                                    g_trainConfigs[slotIndex].button1Command = "S1";
+                                    g_trainConfigs[slotIndex].button2Command = "S2";
 
                                     // Save config
                                     Config::saveConfig();

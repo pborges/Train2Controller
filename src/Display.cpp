@@ -202,11 +202,12 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     // Position below the name bar + white border
     textY = y + nameBarHeight + 5;
 
-    // Speed
+    // Speed (map 0-99 internal to 0-100 display)
     tft.setTextSize(3);
     tft.setTextColor(COLOR_TEXT_PRIMARY);
     tft.setCursor(x + 10, textY);
-    tft.print(state.speed);
+    int displaySpeed = map(state.speed, 0, 99, 0, 100);
+    tft.print(displaySpeed);
     textY += 30;
 
     // Direction (no "Dir:" label)
@@ -221,14 +222,14 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     tft.setTextColor(state.button1Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
     tft.setCursor(x + 10, textY);
     tft.print("[1] ");
-    tft.print(config.button1.label);
+    tft.print(config.getButtonLabel(config.button1Command));
     textY += lineHeight;
 
     // Button 2
     tft.setTextColor(state.button2Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
     tft.setCursor(x + 10, textY);
     tft.print("[2] ");
-    tft.print(config.button2.label);
+    tft.print(config.getButtonLabel(config.button2Command));
 
     // Bottom buttons: Connect/Disconnect full width on top, Config/Unassign split on bottom
     int connectButtonHeight = 50;  // Tall button for easier touch

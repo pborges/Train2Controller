@@ -26,8 +26,7 @@
 #define TRAIN3_BTN2_PIN 21
 
 // Speed mapping constants
-#define SPEED_MIN 175
-#define SPEED_MAX 255
+// Note: SPEED_MIN and SPEED_MAX are defined in TrainData.h
 #define ADC_MAX 4095
 
 class HardwareInputs {

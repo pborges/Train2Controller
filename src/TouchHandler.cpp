@@ -295,9 +295,13 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
                                     // Save config
                                     Config::saveConfig();
 
+                                    // Clear the "Connecting..." message first
+                                    Display::showMainUI();
                                     Display::showMessage("Connected!", TFT_GREEN);
                                     delay(1000);
                                 } else {
+                                    // Clear the "Connecting..." message first
+                                    Display::showMainUI();
                                     Display::showMessage("Connection failed", TFT_RED);
                                     delay(2000);
                                 }
@@ -332,9 +336,13 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
                     Display::showMessage("Connecting...", TFT_CYAN);
 
                     if (BLEManager::connectToTrain(slotIndex, g_trainConfigs[slotIndex].address)) {
+                        // Clear the "Connecting..." message first
+                        Display::showMainUI();
                         Display::showMessage("Connected!", TFT_GREEN);
                         delay(1000);
                     } else {
+                        // Clear the "Connecting..." message first
+                        Display::showMainUI();
                         Display::showMessage("Connection failed", TFT_RED);
                         delay(2000);
                     }

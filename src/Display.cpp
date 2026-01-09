@@ -140,27 +140,110 @@ void Display::updateTrainButtons(int slotIndex) {
     textY += 30;                  // Speed height
     textY += lineHeight + 5;      // Direction height
 
-    int buttonX = x + 10;
+    int buttonMargin = 10;
+    int buttonX = x + buttonMargin;
     int button1Y = textY;
-    int button2Y = textY + lineHeight;
 
-    // Clear button area (full width to handle variable text length)
-    int buttonWidth = columnWidth - 20;  // Account for margins
-    int buttonHeight = lineHeight * 2;   // Both buttons
+    int controlWidth = columnWidth - (buttonMargin * 2);
+    int segmentWidth = controlWidth / 4;
+    int segmentHeight = segmentWidth;
+
+    // Clear button area (need more height for two-line buttons with larger controls)
+    int buttonWidth = columnWidth - 20;
+    int buttonHeight = (12 + segmentHeight + 5) * 2;  // Both buttons
     tft.fillRect(buttonX, button1Y, buttonWidth, buttonHeight, COLOR_BACKGROUND);
 
-    // Redraw Button 1
+    // Button 1 - Two line format
+    // Button 1 Label (line 1)
     tft.setTextSize(1);
     tft.setTextColor(state.button1Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
     tft.setCursor(buttonX, button1Y);
-    tft.print("[1] ");
     tft.print(config.getButtonLabel(config.button1Command));
 
-    // Redraw Button 2
+    // Button 1 Controls (line 2) - Four equal segments
+    int controlY = button1Y + 12;
+    char btn1Type = config.button1Command.length() >= 1 ? config.button1Command[0] : 'S';
+    char btn1Num = config.button1Command.length() >= 2 ? config.button1Command[1] : '1';
+
+    int segmentX = buttonX;
+
+    // Segment 1: S/F Type button
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn1Type);
+    segmentX += segmentWidth;
+
+    // Segment 2: Left arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print("<");
+    segmentX += segmentWidth;
+
+    // Segment 3: Number display
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn1Num);
+    segmentX += segmentWidth;
+
+    // Segment 4: Right arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(">");
+
+    // Button 2 - Two line format
+    int button2Y = button1Y + 12 + segmentHeight + 5;
+
+    // Button 2 Label (line 1)
+    tft.setTextSize(1);
     tft.setTextColor(state.button2Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
     tft.setCursor(buttonX, button2Y);
-    tft.print("[2] ");
     tft.print(config.getButtonLabel(config.button2Command));
+
+    // Button 2 Controls (line 2) - Four equal segments
+    controlY = button2Y + 12;
+    char btn2Type = config.button2Command.length() >= 1 ? config.button2Command[0] : 'S';
+    char btn2Num = config.button2Command.length() >= 2 ? config.button2Command[1] : '1';
+
+    segmentX = buttonX;
+
+    // Segment 1: S/F Type button
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn2Type);
+    segmentX += segmentWidth;
+
+    // Segment 2: Left arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print("<");
+    segmentX += segmentWidth;
+
+    // Segment 3: Number display
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn2Num);
+    segmentX += segmentWidth;
+
+    // Segment 4: Right arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(">");
 }
 
 void Display::updateAllTrainSlots() {
@@ -299,19 +382,105 @@ void Display::drawTrainColumn(int slotIndex, int x, int y, int width, int height
     tft.print(state.direction == 'F' ? "FWD" : "REV");
     textY += lineHeight + 5;
 
-    // Button 1
+    // Button 1 - Two line format
+    int buttonMargin = 10;
+    int button1Y = textY;
+    int controlWidth = width - (buttonMargin * 2);  // Available width for controls
+    int segmentWidth = controlWidth / 4;  // Each segment gets 1/4 of width
+    int segmentHeight = segmentWidth;  // Make them square
+
+    // Button 1 Label (line 1)
     tft.setTextSize(1);
     tft.setTextColor(state.button1Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
-    tft.setCursor(x + 10, textY);
-    tft.print("[1] ");
+    tft.setCursor(x + buttonMargin, button1Y);
     tft.print(config.getButtonLabel(config.button1Command));
-    textY += lineHeight;
 
-    // Button 2
+    // Button 1 Controls (line 2) - Four equal segments
+    int controlY = button1Y + 12;  // Move to next line
+    char btn1Type = config.button1Command.length() >= 1 ? config.button1Command[0] : 'S';
+    char btn1Num = config.button1Command.length() >= 2 ? config.button1Command[1] : '1';
+
+    int segmentX = x + buttonMargin;
+
+    // Segment 1: S/F Type button
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn1Type);
+    segmentX += segmentWidth;
+
+    // Segment 2: Left arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print("<");
+    segmentX += segmentWidth;
+
+    // Segment 3: Number display
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn1Num);
+    segmentX += segmentWidth;
+
+    // Segment 4: Right arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(">");
+
+    textY += 12 + segmentHeight + 5;  // Extra space for two-line button
+
+    // Button 2 - Two line format
+    int button2Y = textY;
+
+    // Button 2 Label (line 1)
+    tft.setTextSize(1);
     tft.setTextColor(state.button2Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
-    tft.setCursor(x + 10, textY);
-    tft.print("[2] ");
+    tft.setCursor(x + buttonMargin, button2Y);
     tft.print(config.getButtonLabel(config.button2Command));
+
+    // Button 2 Controls (line 2) - Four equal segments
+    controlY = button2Y + 12;
+    char btn2Type = config.button2Command.length() >= 1 ? config.button2Command[0] : 'S';
+    char btn2Num = config.button2Command.length() >= 2 ? config.button2Command[1] : '1';
+
+    segmentX = x + buttonMargin;
+
+    // Segment 1: S/F Type button
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn2Type);
+    segmentX += segmentWidth;
+
+    // Segment 2: Left arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print("<");
+    segmentX += segmentWidth;
+
+    // Segment 3: Number display
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_DARKGREY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(btn2Num);
+    segmentX += segmentWidth;
+
+    // Segment 4: Right arrow
+    tft.fillRoundRect(segmentX, controlY, segmentWidth - 2, segmentHeight, 4, TFT_NAVY);
+    tft.setTextColor(TFT_WHITE);
+    tft.setTextSize(2);
+    tft.setCursor(segmentX + (segmentWidth / 2) - 6, controlY + (segmentHeight / 2) - 8);
+    tft.print(">");
 
     // Bottom buttons: Connect/Disconnect (2/3 width) and Unassign trash icon (1/3 width)
     int bottomButtonHeight = 50;   // Tall button for easier touch

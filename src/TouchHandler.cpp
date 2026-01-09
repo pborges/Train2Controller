@@ -95,6 +95,69 @@ TouchRegion TouchHandler::mapCoordinateToRegion(uint16_t x, uint16_t y) {
             }
         }
 
+        // Check if touch is in button control area (between direction and bottom buttons)
+        if (g_trainConfigs[column].assigned) {
+            // Calculate button positions
+            int nameBarHeight = 16;
+            int lineHeight = 25;
+            int buttonMargin = 10;
+            int buttonAreaStartY = TRAIN_SECTION_Y + nameBarHeight + 5 + 30 + lineHeight + 5;  // After speed and direction
+
+            int controlWidth = columnWidth - (buttonMargin * 2);
+            int segmentWidth = controlWidth / 4;  // Each segment gets 1/4 of width
+            int segmentHeight = segmentWidth;  // Square segments
+
+            // Button 1 control area
+            int button1ControlY = buttonAreaStartY + 12;  // Label + offset to control line
+            int button2ControlY = buttonAreaStartY + 12 + segmentHeight + 5 + 12;  // After button 1
+
+            int columnX = BORDER_WIDTH + (column * columnWidth);
+            int relativeX = x - columnX;
+
+            // Check if in button control rows
+            if (y >= button1ControlY && y < button1ControlY + segmentHeight) {
+                // Button 1 controls - four equal segments
+                int segment1X = buttonMargin;
+                int segment2X = segment1X + segmentWidth;
+                int segment3X = segment2X + segmentWidth;
+                int segment4X = segment3X + segmentWidth;
+
+                if (relativeX >= segment1X && relativeX < segment2X) {
+                    // Type segment
+                    return (TouchRegion)(REGION_TRAIN1_BTN1_TYPE + (column * 6));
+                } else if (relativeX >= segment2X && relativeX < segment3X) {
+                    // Left arrow segment
+                    return (TouchRegion)(REGION_TRAIN1_BTN1_DEC + (column * 6));
+                } else if (relativeX >= segment3X && relativeX < segment4X) {
+                    // Number display segment (treat as no-op, but could allow direct number entry)
+                    return REGION_NONE;
+                } else if (relativeX >= segment4X && relativeX < segment4X + segmentWidth) {
+                    // Right arrow segment
+                    return (TouchRegion)(REGION_TRAIN1_BTN1_INC + (column * 6));
+                }
+            } else if (y >= button2ControlY && y < button2ControlY + segmentHeight) {
+                // Button 2 controls - four equal segments
+                int segment1X = buttonMargin;
+                int segment2X = segment1X + segmentWidth;
+                int segment3X = segment2X + segmentWidth;
+                int segment4X = segment3X + segmentWidth;
+
+                if (relativeX >= segment1X && relativeX < segment2X) {
+                    // Type segment
+                    return (TouchRegion)(REGION_TRAIN1_BTN2_TYPE + (column * 6));
+                } else if (relativeX >= segment2X && relativeX < segment3X) {
+                    // Left arrow segment
+                    return (TouchRegion)(REGION_TRAIN1_BTN2_DEC + (column * 6));
+                } else if (relativeX >= segment3X && relativeX < segment4X) {
+                    // Number display segment (treat as no-op, but could allow direct number entry)
+                    return REGION_NONE;
+                } else if (relativeX >= segment4X && relativeX < segment4X + segmentWidth) {
+                    // Right arrow segment
+                    return (TouchRegion)(REGION_TRAIN1_BTN2_INC + (column * 6));
+                }
+            }
+        }
+
         // Not in button area or not assigned - return train column
         return (TouchRegion)column;
     }
@@ -329,9 +392,120 @@ void TouchHandler::handleRegionTouch(TouchRegion region) {
             Serial.println("Header touched");
             break;
 
+        // Button 1 Type (S/F) toggle handlers
+        case REGION_TRAIN1_BTN1_TYPE:
+        case REGION_TRAIN2_BTN1_TYPE:
+        case REGION_TRAIN3_BTN1_TYPE:
+            {
+                int slotIndex = (region - REGION_TRAIN1_BTN1_TYPE) / 6;
+                handleButtonTypeToggle(slotIndex, 1);
+            }
+            break;
+
+        // Button 2 Type (S/F) toggle handlers
+        case REGION_TRAIN1_BTN2_TYPE:
+        case REGION_TRAIN2_BTN2_TYPE:
+        case REGION_TRAIN3_BTN2_TYPE:
+            {
+                int slotIndex = (region - REGION_TRAIN1_BTN2_TYPE) / 6;
+                handleButtonTypeToggle(slotIndex, 2);
+            }
+            break;
+
+        // Button 1 Decrement handlers
+        case REGION_TRAIN1_BTN1_DEC:
+        case REGION_TRAIN2_BTN1_DEC:
+        case REGION_TRAIN3_BTN1_DEC:
+            {
+                int slotIndex = (region - REGION_TRAIN1_BTN1_DEC) / 6;
+                handleButtonNumberChange(slotIndex, 1, -1);
+            }
+            break;
+
+        // Button 1 Increment handlers
+        case REGION_TRAIN1_BTN1_INC:
+        case REGION_TRAIN2_BTN1_INC:
+        case REGION_TRAIN3_BTN1_INC:
+            {
+                int slotIndex = (region - REGION_TRAIN1_BTN1_INC) / 6;
+                handleButtonNumberChange(slotIndex, 1, 1);
+            }
+            break;
+
+        // Button 2 Decrement handlers
+        case REGION_TRAIN1_BTN2_DEC:
+        case REGION_TRAIN2_BTN2_DEC:
+        case REGION_TRAIN3_BTN2_DEC:
+            {
+                int slotIndex = (region - REGION_TRAIN1_BTN2_DEC) / 6;
+                handleButtonNumberChange(slotIndex, 2, -1);
+            }
+            break;
+
+        // Button 2 Increment handlers
+        case REGION_TRAIN1_BTN2_INC:
+        case REGION_TRAIN2_BTN2_INC:
+        case REGION_TRAIN3_BTN2_INC:
+            {
+                int slotIndex = (region - REGION_TRAIN1_BTN2_INC) / 6;
+                handleButtonNumberChange(slotIndex, 2, 1);
+            }
+            break;
+
         default:
             break;
     }
+}
+
+void TouchHandler::handleButtonTypeToggle(int slotIndex, int buttonNum) {
+    if (slotIndex < 0 || slotIndex >= MAX_TRAINS) return;
+    if (!g_trainConfigs[slotIndex].assigned) return;
+
+    String& command = (buttonNum == 1) ? g_trainConfigs[slotIndex].button1Command : g_trainConfigs[slotIndex].button2Command;
+
+    // Parse current command
+    if (command.length() < 2) return;
+    char currentType = command[0];
+    char number = command[1];
+
+    // Toggle between S and F
+    char newType = (currentType == 'S') ? 'F' : 'S';
+    command = String(newType) + String(number);
+
+    Serial.printf("Button %d type toggled to %c for train %d (new command: %s)\n", buttonNum, newType, slotIndex, command.c_str());
+
+    // Save config
+    Config::saveConfig();
+
+    // Update display
+    Display::updateTrainButtons(slotIndex);
+}
+
+void TouchHandler::handleButtonNumberChange(int slotIndex, int buttonNum, int delta) {
+    if (slotIndex < 0 || slotIndex >= MAX_TRAINS) return;
+    if (!g_trainConfigs[slotIndex].assigned) return;
+
+    String& command = (buttonNum == 1) ? g_trainConfigs[slotIndex].button1Command : g_trainConfigs[slotIndex].button2Command;
+
+    // Parse current command
+    if (command.length() < 2) return;
+    char type = command[0];
+    int currentNumber = command[1] - '0';  // Convert ASCII to int
+
+    // Increment/decrement with wrapping (1-9)
+    int newNumber = currentNumber + delta;
+    if (newNumber < 1) newNumber = 9;
+    if (newNumber > 9) newNumber = 1;
+
+    command = String(type) + String(newNumber);
+
+    Serial.printf("Button %d number changed to %d for train %d (new command: %s)\n", buttonNum, newNumber, slotIndex, command.c_str());
+
+    // Save config
+    Config::saveConfig();
+
+    // Update display
+    Display::updateTrainButtons(slotIndex);
 }
 
 int TouchHandler::showTrainSelectionUI(int resultCount) {

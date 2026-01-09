@@ -81,6 +81,88 @@ void Display::updateTrainSlot(int slotIndex) {
     drawDividers();
 }
 
+void Display::updateTrainSpeed(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= MAX_TRAINS) return;
+
+    TrainState& state = g_trainStates[slotIndex];
+    TrainConfig& config = g_trainConfigs[slotIndex];
+
+    // Only update if assigned
+    if (!config.assigned) return;
+
+    // Calculate column position
+    int availableWidth = tft.width() - (BORDER_WIDTH * 2);
+    int columnWidth = availableWidth / MAX_TRAINS;
+    int x = BORDER_WIDTH + (slotIndex * columnWidth);
+    int y = TRAIN_SECTION_Y;
+
+    // Calculate speed text position (same as in drawTrainColumn)
+    int nameBarHeight = 16;
+    int textY = y + nameBarHeight + 5;
+
+    // Clear speed area (text size 3 = ~21px high, 3 digits = ~72px wide)
+    int speedX = x + 10;
+    int speedY = textY;
+    int speedWidth = 72;  // 3 digits at size 3 (12px per char * 2 * 3 chars)
+    int speedHeight = 30;
+
+    tft.fillRect(speedX, speedY, speedWidth, speedHeight, COLOR_BACKGROUND);
+
+    // Redraw speed (map 0-99 internal to 0-100 display)
+    tft.setTextSize(3);
+    tft.setTextColor(COLOR_TEXT_PRIMARY);
+    tft.setCursor(speedX, speedY);
+    int displaySpeed = map(state.speed, 0, 99, 0, 100);
+    tft.print(displaySpeed);
+}
+
+void Display::updateTrainButtons(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= MAX_TRAINS) return;
+
+    TrainState& state = g_trainStates[slotIndex];
+    TrainConfig& config = g_trainConfigs[slotIndex];
+
+    // Only update if assigned
+    if (!config.assigned) return;
+
+    // Calculate column position
+    int availableWidth = tft.width() - (BORDER_WIDTH * 2);
+    int columnWidth = availableWidth / MAX_TRAINS;
+    int x = BORDER_WIDTH + (slotIndex * columnWidth);
+    int y = TRAIN_SECTION_Y;
+
+    // Calculate button positions (same as in drawTrainColumn)
+    int nameBarHeight = 16;
+    int lineHeight = 25;
+    int textY = y + nameBarHeight + 5;
+
+    // Skip speed (30px) and direction (lineHeight + 5)
+    textY += 30;                  // Speed height
+    textY += lineHeight + 5;      // Direction height
+
+    int buttonX = x + 10;
+    int button1Y = textY;
+    int button2Y = textY + lineHeight;
+
+    // Clear button area (full width to handle variable text length)
+    int buttonWidth = columnWidth - 20;  // Account for margins
+    int buttonHeight = lineHeight * 2;   // Both buttons
+    tft.fillRect(buttonX, button1Y, buttonWidth, buttonHeight, COLOR_BACKGROUND);
+
+    // Redraw Button 1
+    tft.setTextSize(1);
+    tft.setTextColor(state.button1Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
+    tft.setCursor(buttonX, button1Y);
+    tft.print("[1] ");
+    tft.print(config.getButtonLabel(config.button1Command));
+
+    // Redraw Button 2
+    tft.setTextColor(state.button2Active ? COLOR_BUTTON_ACTIVE : COLOR_TEXT_SECONDARY);
+    tft.setCursor(buttonX, button2Y);
+    tft.print("[2] ");
+    tft.print(config.getButtonLabel(config.button2Command));
+}
+
 void Display::updateAllTrainSlots() {
     for (int i = 0; i < MAX_TRAINS; i++) {
         updateTrainSlot(i);

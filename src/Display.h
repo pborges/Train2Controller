@@ -90,6 +90,8 @@ public:
     static void showMainUI();
     static void updateEStopBorder();
     static void updateTrainSlot(int slotIndex);
+    static void updateTrainSpeed(int slotIndex);    // Fast update for speed only
+    static void updateTrainButtons(int slotIndex);  // Fast update for buttons only
     static void updateAllTrainSlots();
     static void showMessage(const String& message, uint16_t color = TFT_WHITE);
     static bool showConfirmation(const String& message);

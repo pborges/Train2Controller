@@ -166,8 +166,8 @@ void HardwareInputs::updateSpeedControls() {
         // Update state if changed
         if (g_trainStates[i].speed != newSpeed) {
             g_trainStates[i].speed = newSpeed;
-            // Redraw this train's display
-            Display::updateTrainSlot(i);
+            // Redraw only the speed (fast, no flicker)
+            Display::updateTrainSpeed(i);
             // BLE task automatically transmits updated state
         }
     }
@@ -226,8 +226,8 @@ void HardwareInputs::updateEffectButtons() {
             Serial.printf("Train %d Button 1 (%s): %s\n",
                          i + 1, g_trainConfigs[i].getButtonLabel(g_trainConfigs[i].button1Command).c_str(),
                          btn1Pressed ? "PRESSED" : "Released");
-            // Redraw this train's display
-            Display::updateTrainSlot(i);
+            // Redraw only the buttons (fast, no flicker)
+            Display::updateTrainButtons(i);
             // BLE task automatically transmits updated state
         }
 
@@ -238,8 +238,8 @@ void HardwareInputs::updateEffectButtons() {
             Serial.printf("Train %d Button 2 (%s): %s\n",
                          i + 1, g_trainConfigs[i].getButtonLabel(g_trainConfigs[i].button2Command).c_str(),
                          btn2Pressed ? "PRESSED" : "Released");
-            // Redraw this train's display
-            Display::updateTrainSlot(i);
+            // Redraw only the buttons (fast, no flicker)
+            Display::updateTrainButtons(i);
             // BLE task automatically transmits updated state
         }
     }
